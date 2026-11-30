@@ -10,7 +10,25 @@ class Claim extends Model
 {
     use HasFactory;
 
+    /** Status-waarden met hun label (volgorde = verloop van een bestelling). */
+    public const STATUSES = [
+        'claimed' => 'Nieuw binnen',
+        'ready_for_pickup' => 'Klaar om op te halen',
+        'picked_up' => 'Opgehaald',
+    ];
+
+    public static function labelFor(?string $status): string
+    {
+        return self::STATUSES[$status] ?? self::STATUSES['claimed'];
+    }
+
+    public function statusLabel(): string
+    {
+        return self::labelFor($this->status);
+    }
+
     protected $fillable = [
+        'order_ref',
         'user_id',
         'user_name',
         'user_email',

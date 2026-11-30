@@ -9,16 +9,12 @@ use Symfony\Component\HttpFoundation\Response;
 class AdminMiddleware
 {
     /**
-     * Handle an incoming request.
+     * Alleen ingelogde beheerders mogen verder; anderen gaan naar de admin-login op /admin.
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!auth()->check()) {
-            return redirect()->route('login')->with('error', 'Log in als beheerder om toegang te krijgen.');
-        }
-
-        if (!auth()->user()->isAdmin()) {
-            return redirect()->route('home')->with('error', 'Je hebt geen beheerdersrechten.');
+        if (!auth()->check() || !auth()->user()->isAdmin()) {
+            return redirect()->route('admin.dashboard')->with('error', 'Log in als beheerder om toegang te krijgen.');
         }
 
         return $next($request);

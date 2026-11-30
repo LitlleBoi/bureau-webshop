@@ -17,7 +17,6 @@
                 🔑 Snelle test accounts:
             </p>
             <p style="font-size: 0.85rem; line-height: 1.5; color: #111;">
-                • <strong>Admin:</strong> <code>admin@hetbureau.nl</code> / <code>admin123</code><br>
                 • <strong>Medewerker (Jan):</strong> <code>jan@hetbureau.nl</code> / <code>welkom123</code> (Code: <code>HB-1001</code>)
             </p>
         </div>

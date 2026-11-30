@@ -6,12 +6,38 @@ use App\Models\Product;
 use App\Models\Code;
 use App\Models\User;
 use App\Models\Claim;
+use App\Mail\OrderReadyForPickup;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class AdminController extends Controller
 {
     public function dashboard()
     {
+        // Bestellingen (claims gegroepeerd per bestelnummer), filterbaar op status
+        $statusFilter = request('status', 'open');
+        $ordersQuery = Claim::with('product')->latest()->orderByDesc('id');
+        if ($statusFilter === 'open') {
+            $ordersQuery->whereIn('status', ['claimed', 'ready_for_pickup']);
+        } elseif (array_key_exists($statusFilter, Claim::STATUSES)) {
+            $ordersQuery->where('status', $statusFilter);
+        } else {
+            $statusFilter = 'all';
+        }
+        $orders = $ordersQuery->take(500)->get()
+            ->groupBy(fn ($c) => $c->order_ref ?? ('C' . $c->id))
+            ->take(100);
+
+        $statusCounts = Claim::selectRaw('status, count(distinct coalesce(order_ref, id)) as total')
+            ->groupBy('status')->pluck('total', 'status');
+
+        $pickupLocation = config('admin.pickup_location');
+
+        // Bewerkers zien alleen de bestellingen
+        if (!auth()->user()->isAdmin()) {
+            return view('admin.dashboard', compact('orders', 'statusFilter', 'statusCounts', 'pickupLocation'));
+        }
+
         $productsCount = Product::count();
         $availableProductsCount = Product::where('available', true)->count();
         $codesCount = Code::count();
@@ -32,8 +58,61 @@ class AdminController extends Controller
             'claimsCount',
             'recentClaims',
             'recentCodes',
-            'recentProducts'
+            'recentProducts',
+            'orders',
+            'statusFilter',
+            'statusCounts',
+            'pickupLocation'
         ));
+    }
+
+    /**
+     * Status van een hele bestelling aanpassen (admin + bewerker).
+     * Bij "Klaar om op te halen" krijgt de klant een mail met de ophaallocatie.
+     */
+    public function updateOrderStatus(Request $request, string $orderRef)
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:' . implode(',', array_keys(Claim::STATUSES))],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [
+            'status.in' => 'Ongeldige status.',
+        ]);
+
+        $claims = str_starts_with($orderRef, 'C') && ctype_digit(substr($orderRef, 1))
+            ? Claim::whereNull('order_ref')->where('id', (int) substr($orderRef, 1))->get()
+            : Claim::where('order_ref', $orderRef)->get();
+
+        if ($claims->isEmpty()) {
+            return back()->with('error', 'Bestelling niet gevonden.');
+        }
+
+        $newStatus = $validated['status'];
+        $wasReady = $claims->every(fn ($c) => $c->status === 'ready_for_pickup');
+
+        Claim::whereIn('id', $claims->pluck('id'))->update(['status' => $newStatus]);
+
+        $label = Claim::labelFor($newStatus);
+        $first = $claims->first();
+
+        if ($newStatus === 'ready_for_pickup' && !$wasReady) {
+            try {
+                Mail::to($first->user_email)->send(new OrderReadyForPickup(
+                    $first->user_name,
+                    $claims,
+                    config('admin.pickup_location'),
+                    config('admin.pickup_hours'),
+                    $validated['note'] ?? null,
+                ));
+            } catch (\Throwable $e) {
+                report($e);
+                return back()->with('error', "Status is aangepast naar \"{$label}\", maar de e-mail naar {$first->user_email} kon niet worden verstuurd. Controleer de mailinstellingen.");
+            }
+
+            return back()->with('success', "Bestelling van {$first->user_name} staat op \"{$label}\". Er is een e-mail gestuurd naar {$first->user_email}.");
+        }
+
+        return back()->with('success', "Bestelling van {$first->user_name} staat op \"{$label}\".");
     }
 
     public function products()

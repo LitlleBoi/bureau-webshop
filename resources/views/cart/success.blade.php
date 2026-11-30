@@ -62,7 +62,7 @@
                 </div>
                 <div>
                     <span style="font-family: var(--font-body); font-weight: 700; color: var(--color-muted); text-transform: uppercase; font-size: 0.8rem; display: block; margin-bottom: 0.2rem;">Status & Datum</span>
-                    <p><span class="badge-status badge-available" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">In Behandeling</span></p>
+                    <p><span class="badge-status badge-available" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">{{ $claim->statusLabel() }}</span></p>
                     <p style="color: #666; font-size: 0.85rem; margin-top: 0.25rem;">{{ $claim->created_at->format('d-m-Y H:i') }}</p>
                 </div>
             </div>

@@ -8,6 +8,7 @@ use App\Models\Claim;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CartController extends Controller
 {
@@ -158,9 +159,11 @@ class CartController extends Controller
             }
 
             $claimIds = [];
+            $orderRef = self::newOrderRef();
             foreach ($items as $item) {
                 $product = $products->get($item['product_id']);
                 $claimIds[] = Claim::create([
+                    'order_ref' => $orderRef,
                     'user_id' => $user->id,
                     'user_name' => $user->name,
                     'user_email' => $user->email,
@@ -195,12 +198,22 @@ class CartController extends Controller
         return redirect()->route('cart.success', $result[0]);
     }
 
+    /** Uniek bestelnummer, bijv. "B7K3QX9A". */
+    private static function newOrderRef(): string
+    {
+        do {
+            $ref = 'B' . strtoupper(Str::random(8));
+        } while (Claim::where('order_ref', $ref)->exists());
+
+        return $ref;
+    }
+
     public function success($claimId)
     {
         $claim = Claim::with(['product', 'code'])->findOrFail($claimId);
 
-        // Alleen de eigenaar of admin mag deze bevestiging zien
-        if (Auth::id() !== $claim->user_id && (!Auth::check() || !Auth::user()->isAdmin())) {
+        // Alleen de eigenaar, admin of bewerker mag deze bevestiging zien
+        if (Auth::id() !== $claim->user_id && (!Auth::check() || !Auth::user()->isStaff())) {
             abort(403);
         }
 

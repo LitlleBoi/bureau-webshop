@@ -25,15 +25,17 @@
 
                 <nav class="main-nav" id="mainNav">
                     <a href="{{ route('admin.dashboard') }}" class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" style="color: #fff;">Dashboard</a>
-                    <a href="{{ route('admin.products.index') }}" class="nav-link {{ request()->routeIs('admin.products.*') ? 'active' : '' }}" style="color: #fff;">Producten</a>
-                    <a href="{{ route('admin.codes.index') }}" class="nav-link {{ request()->routeIs('admin.codes.*') ? 'active' : '' }}" style="color: #fff;">Codes & Claims</a>
+                    @if(auth()->user()?->isAdmin())
+                        <a href="{{ route('admin.products.index') }}" class="nav-link {{ request()->routeIs('admin.products.*') ? 'active' : '' }}" style="color: #fff;">Producten</a>
+                        <a href="{{ route('admin.codes.index') }}" class="nav-link {{ request()->routeIs('admin.codes.*') ? 'active' : '' }}" style="color: #fff;">Codes & Claims</a>
+                    @endif
                 </nav>
 
                 <div class="nav-actions">
                     <a href="{{ route('home') }}" class="btn btn-outline btn-sm">
                         ← Naar Webshop
                     </a>
-                    <form action="{{ route('logout') }}" method="POST" style="display:inline;">
+                    <form action="{{ route('admin.logout') }}" method="POST" style="display:inline;">
                         @csrf
                         <button type="submit" class="btn btn-brand btn-sm">Uitloggen</button>
                     </form>

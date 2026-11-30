@@ -28,12 +28,12 @@ class AuthController extends Controller
             'password.required' => 'Vul je wachtwoord in.',
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            $request->session()->regenerate();
+        // Beheerders en bewerkers loggen niet in via de webshop, maar alleen via /admin
+        $user = Auth::validate($credentials) ? Auth::getProvider()->retrieveByCredentials($credentials) : null;
 
-            if (Auth::user()->isAdmin()) {
-                return redirect()->intended(route('admin.dashboard'));
-            }
+        if ($user && !$user->isStaff()) {
+            Auth::login($user, $request->boolean('remember'));
+            $request->session()->regenerate();
 
             return redirect()->intended(route('account'))->with('success', 'Welkom terug, ' . Auth::user()->name . '!');
         }

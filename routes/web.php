@@ -6,6 +6,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminAuthController;
 
 // ─── Publieke & Medewerker Pagina's ──────────────────────────────────────────
 Route::get('/', [ProductController::class, 'home'])->name('home');
@@ -35,10 +36,21 @@ Route::middleware('auth')->group(function () {
     Route::post('/account', [AuthController::class, 'updateAccount'])->name('account.update');
 });
 
-// ─── Admin Beheer ─────────────────────────────────────────────────────────────
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
-    
+// ─── Admin Beheer (alleen via /admin, IP-beperkt, niet gelinkt vanuit de webshop) ──
+// /admin toont het dashboard voor ingelogde beheerders, anders de aparte admin-login.
+Route::middleware('admin.ip')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminAuthController::class, 'index'])->name('dashboard');
+    Route::post('/', [AdminAuthController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
+    Route::post('/uitloggen', [AdminAuthController::class, 'logout'])->name('logout');
+});
+
+// Beheerders én bewerkers: bestellingen bekijken en status aanpassen
+Route::middleware(['admin.ip', 'staff'])->prefix('admin')->name('admin.')->group(function () {
+    Route::post('/bestelling-status/{orderRef}', [AdminController::class, 'updateOrderStatus'])->name('orders.status');
+});
+
+// Alleen beheerders
+Route::middleware(['admin.ip', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     // Producten beheren
     Route::get('/producten', [AdminController::class, 'products'])->name('products.index');
     Route::get('/product-aanmaken', [AdminController::class, 'createProduct'])->name('products.create');

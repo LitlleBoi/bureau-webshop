@@ -39,10 +39,6 @@
 
                 <div class="nav-actions">
                     @auth
-                        @if(auth()->user()->isAdmin())
-                            <a href="{{ route('admin.dashboard') }}" class="btn btn-brand btn-sm">Admin</a>
-                        @endif
-
                         <form action="{{ route('logout') }}" method="POST" style="display:inline;">
                             @csrf
                             <button type="submit" class="btn btn-outline btn-sm">Uitloggen</button>

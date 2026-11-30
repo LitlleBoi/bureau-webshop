@@ -1,21 +1,40 @@
 @extends('layouts.admin')
 
-@section('title', 'Admin Dashboard — Het BUREAU Beheer')
+@php
+    $isAdmin = auth()->user()->isAdmin();
+    $statusStyles = [
+        'claimed' => 'background-color: #FFF1E0; color: #C25E00;',
+        'ready_for_pickup' => 'background-color: #E6F5EC; color: #17824A;',
+        'picked_up' => 'background-color: #ECECEC; color: #555;',
+    ];
+    $filters = [
+        'open' => 'Openstaand',
+        'claimed' => \App\Models\Claim::STATUSES['claimed'],
+        'ready_for_pickup' => \App\Models\Claim::STATUSES['ready_for_pickup'],
+        'picked_up' => \App\Models\Claim::STATUSES['picked_up'],
+        'all' => 'Alles',
+    ];
+@endphp
+
+@section('title', $isAdmin ? 'Admin Dashboard' : 'Bestellingen')
 
 @section('content')
 <!-- Header -->
 <div style="margin-bottom: 2.5rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
     <div>
-        <p class="section-label">Beheeromgeving</p>
-        <h1 style="font-size: clamp(2.5rem, 5vw, 4rem);">ADMIN DASHBOARD</h1>
+        <p class="section-label">{{ $isAdmin ? 'Beheeromgeving' : 'Bewerker · ' . auth()->user()->name }}</p>
+        <h1 style="font-size: clamp(2.5rem, 5vw, 4rem);">{{ $isAdmin ? 'ADMIN DASHBOARD' : 'BESTELLINGEN' }}</h1>
     </div>
 
-    <div style="display: flex; gap: 0.75rem;">
-        <a href="{{ route('admin.products.create') }}" class="btn btn-brand btn-sm">+ Product Toevoegen</a>
-        <a href="{{ route('admin.codes.index') }}" class="btn btn-dark btn-sm">+ Code Aanmaken</a>
-    </div>
+    @if($isAdmin)
+        <div style="display: flex; gap: 0.75rem;">
+            <a href="{{ route('admin.products.create') }}" class="btn btn-brand btn-sm">+ Product Toevoegen</a>
+            <a href="{{ route('admin.codes.index') }}" class="btn btn-dark btn-sm">+ Code Aanmaken</a>
+        </div>
+    @endif
 </div>
 
+@if($isAdmin)
 <!-- Stats Grid -->
 <div class="stats-grid">
     <div class="stat-card" style="background-color: var(--color-brand);">
@@ -35,10 +54,10 @@
     </div>
 
     <div class="stat-card" style="background-color: var(--color-orange); color: #fff;">
-        <p class="stat-val">{{ $claimsCount }}</p>
-        <p class="stat-label">Claims Geplaatst</p>
+        <p class="stat-val">{{ $statusCounts['claimed'] ?? 0 }}</p>
+        <p class="stat-label">Nieuw binnen</p>
         <p style="font-size: 0.85rem; font-family: var(--font-body); font-weight: 700; color: rgba(255,255,255,0.8); text-transform: uppercase;">
-            Door personeel
+            {{ $claimsCount }} producten totaal geclaimd
         </p>
     </div>
 
@@ -46,109 +65,146 @@
         <p class="stat-val">{{ $usersCount }}</p>
         <p class="stat-label">Gebruikers</p>
         <p style="font-size: 0.85rem; font-family: var(--font-body); font-weight: 700; color: var(--color-muted); text-transform: uppercase;">
-            Medewerkers & Admins
+            Medewerkers, bewerkers & admins
         </p>
     </div>
 </div>
+@endif
 
-<!-- Twee Kolommen: Recente Claims & Recente Codes -->
-<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;" class="cart-grid">
-    <!-- Recente Claims Tabel -->
-    <div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-            <h2 style="font-size: 1.5rem;">Recente Claims & Bestellingen</h2>
-            <span style="font-size: 0.85rem; font-family: var(--font-body); font-weight: 700; color: var(--color-muted); text-transform: uppercase;">
-                Totaal: {{ $claimsCount }}
-            </span>
-        </div>
-
-        <div class="data-table-wrap">
-            @if($recentClaims->isEmpty())
-                <p style="padding: 2.5rem; text-align: center; color: var(--color-muted); font-family: var(--font-body); font-weight: 700; text-transform: uppercase;">
-                    Nog geen claims geregistreerd.
-                </p>
-            @else
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Medewerker</th>
-                            <th>Item & Opties</th>
-                            <th>Code</th>
-                            <th>Datum</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($recentClaims as $c)
-                            <tr>
-                                <td>
-                                    <strong>{{ $c->user_name }}</strong><br>
-                                    <span style="font-size: 0.8rem; color: #666;">{{ $c->user_email }}</span>
-                                </td>
-                                <td>
-                                    <strong>{{ $c->product_name }}</strong><br>
-                                    <span style="font-size: 0.8rem; color: #666;">
-                                        {{ $c->color }} @if($c->size) · {{ $c->size }} @endif
-                                    </span>
-                                </td>
-                                <td>
-                                    <strong style="font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.05em;">{{ $c->code_value }}</strong>
-                                </td>
-                                <td>
-                                    <span style="font-size: 0.85rem; color: #555;">{{ $c->created_at->format('d-m-Y H:i') }}</span>
-                                </td>
-                                <td>
-                                    <span class="badge-status badge-available" style="font-size: 0.75rem;">
-                                        {{ $c->status === 'delivered' ? 'Afgeleverd' : ($c->status === 'shipped' ? 'Verzonden' : 'Geclaimd') }}
-                                    </span>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @endif
+<!-- Bestellingen -->
+<div style="margin-bottom: 3rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <h2 style="font-size: 1.5rem;">Bestellingen</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+            @foreach($filters as $key => $label)
+                @php
+                    $count = match ($key) {
+                        'open' => ($statusCounts['claimed'] ?? 0) + ($statusCounts['ready_for_pickup'] ?? 0),
+                        'all' => null,
+                        default => $statusCounts[$key] ?? 0,
+                    };
+                @endphp
+                <a href="{{ route('admin.dashboard', ['status' => $key]) }}"
+                   class="btn btn-sm {{ $statusFilter === $key ? 'btn-dark' : 'btn-outline' }}">
+                    {{ $label }}@if(!is_null($count)) ({{ $count }})@endif
+                </a>
+            @endforeach
         </div>
     </div>
 
-    <!-- Recente Codes Overzicht -->
-    <div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-            <h2 style="font-size: 1.5rem;">Recente Codes</h2>
-            <a href="{{ route('admin.codes.index') }}" style="font-family: var(--font-body); font-weight: 700; font-size: 0.85rem; color: var(--color-orange); text-transform: uppercase;">
-                Alle codes →
-            </a>
-        </div>
+    <p style="font-size: 0.85rem; color: var(--color-muted); margin-bottom: 1rem;">
+        Zet je een bestelling op <strong>"{{ \App\Models\Claim::STATUSES['ready_for_pickup'] }}"</strong>, dan krijgt de klant automatisch een e-mail met de ophaallocatie:
+        <strong>{{ $pickupLocation }}</strong>.
+    </p>
 
-        <div style="background-color: var(--color-card); border: 1px solid var(--color-border); padding: 1.25rem; box-shadow: var(--shadow-card);">
-            @foreach($recentCodes as $code)
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--color-border-light);">
-                    <div>
-                        <span style="font-family: var(--font-display); font-weight: 900; font-size: 1.2rem; letter-spacing: 0.1em;">
-                            {{ $code->code }}
-                        </span>
-                        <div style="font-size: 0.8rem; color: #666;">
-                            @if($code->assignedUser)
-                                Toegewezen aan: <strong>{{ $code->assignedUser->name }}</strong>
-                            @else
-                                <span style="color: var(--color-muted);">Vrij beschikbaar</span>
-                            @endif
-                        </div>
-                    </div>
+    <div class="data-table-wrap">
+        @if($orders->isEmpty())
+            <p style="padding: 2.5rem; text-align: center; color: var(--color-muted); font-family: var(--font-body); font-weight: 700; text-transform: uppercase;">
+                Geen bestellingen gevonden.
+            </p>
+        @else
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Bestelling</th>
+                        <th>Klant</th>
+                        <th>Producten</th>
+                        <th>Status</th>
+                        <th>Status aanpassen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($orders as $ref => $items)
+                        @php
+                            $first = $items->first();
+                            $status = $first->status;
+                        @endphp
+                        <tr>
+                            <td>
+                                <strong style="font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.05em;">{{ $ref }}</strong><br>
+                                <span style="font-size: 0.8rem; color: #666;">{{ $first->created_at->format('d-m-Y H:i') }}</span><br>
+                                <span style="font-size: 0.8rem; color: #666;">Code: {{ $first->code_value }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ $first->user_name }}</strong><br>
+                                <span style="font-size: 0.8rem; color: #666;">{{ $first->user_email }}</span>
+                            </td>
+                            <td>
+                                @foreach($items as $c)
+                                    <div style="margin-bottom: 0.35rem;">
+                                        <strong>{{ $c->product_name }}</strong><br>
+                                        <span style="font-size: 0.8rem; color: #666;">{{ $c->color }}@if($c->size) · {{ $c->size }}@endif</span>
+                                    </div>
+                                @endforeach
+                            </td>
+                            <td>
+                                <span class="badge-status" style="font-size: 0.75rem; {{ $statusStyles[$status] ?? $statusStyles['claimed'] }}">
+                                    {{ $first->statusLabel() }}
+                                </span>
+                            </td>
+                            <td style="min-width: 220px;">
+                                <form action="{{ route('admin.orders.status', $ref) }}" method="POST" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    @csrf
+                                    <select name="status" class="form-control" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                                        @foreach(\App\Models\Claim::STATUSES as $value => $label)
+                                            <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    @if($status === 'claimed')
+                                        <input type="text" name="note" maxlength="500" class="form-control" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;"
+                                               placeholder="Opmerking in mail (optioneel)">
+                                    @endif
+                                    <button type="submit" class="btn btn-brand btn-sm">Opslaan</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+</div>
 
-                    <div>
-                        <span class="badge-status {{ $code->used ? 'badge-soldout' : 'badge-available' }}" style="font-size: 0.75rem;">
-                            {{ $code->used ? 'Gebruikt' : 'Vrij' }}
-                        </span>
+@if($isAdmin)
+<!-- Recente Codes Overzicht -->
+<div style="max-width: 640px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="font-size: 1.5rem;">Recente Codes</h2>
+        <a href="{{ route('admin.codes.index') }}" style="font-family: var(--font-body); font-weight: 700; font-size: 0.85rem; color: var(--color-orange); text-transform: uppercase;">
+            Alle codes →
+        </a>
+    </div>
+
+    <div style="background-color: var(--color-card); border: 1px solid var(--color-border); padding: 1.25rem; box-shadow: var(--shadow-card);">
+        @foreach($recentCodes as $code)
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--color-border-light);">
+                <div>
+                    <span style="font-family: var(--font-display); font-weight: 900; font-size: 1.2rem; letter-spacing: 0.1em;">
+                        {{ $code->code }}
+                    </span>
+                    <div style="font-size: 0.8rem; color: #666;">
+                        @if($code->assignedUser)
+                            Toegewezen aan: <strong>{{ $code->assignedUser->name }}</strong>
+                        @else
+                            <span style="color: var(--color-muted);">Vrij beschikbaar</span>
+                        @endif
                     </div>
                 </div>
-            @endforeach
 
-            <div style="margin-top: 1.25rem; text-align: center;">
-                <a href="{{ route('admin.codes.index') }}" class="btn btn-outline btn-sm btn-block">
-                    Beheer alle codes & toewijzingen
-                </a>
+                <div>
+                    <span class="badge-status {{ $code->used ? 'badge-soldout' : 'badge-available' }}" style="font-size: 0.75rem;">
+                        {{ $code->used ? 'Gebruikt' : 'Vrij' }}
+                    </span>
+                </div>
             </div>
+        @endforeach
+
+        <div style="margin-top: 1.25rem; text-align: center;">
+            <a href="{{ route('admin.codes.index') }}" class="btn btn-outline btn-sm btn-block">
+                Beheer alle codes & toewijzingen
+            </a>
         </div>
     </div>
 </div>
+@endif
 @endsection

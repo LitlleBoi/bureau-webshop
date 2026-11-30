@@ -26,6 +26,14 @@ class DatabaseSeeder extends Seeder
             'phone' => '020-1234567',
         ]);
 
+        User::create([
+            'name' => 'Bewerker Magazijn',
+            'email' => 'bewerker@hetbureau.nl',
+            'password' => Hash::make('bewerker123'),
+            'role' => 'bewerker',
+            'code_used' => false,
+        ]);
+
         $jan = User::create([
             'name' => 'Jan de Vries',
             'email' => 'jan@hetbureau.nl',

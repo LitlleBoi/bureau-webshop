@@ -7,18 +7,12 @@
     <!-- Header -->
     <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 3rem; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <span class="hero-tag">{{ $user->isAdmin() ? 'Beheerder' : 'Medewerker' }}</span>
+            <span class="hero-tag">{{ $user->roleLabel() }}</span>
             <h1 style="font-size: clamp(2.5rem, 5vw, 4rem); margin-bottom: 0.25rem;">MIJN ACCOUNT</h1>
             <p style="color: var(--color-muted); font-size: 1.1rem;">
                 Ingelogd als <strong>{{ $user->name }}</strong> ({{ $user->email }})
             </p>
         </div>
-
-        @if($user->isAdmin())
-            <a href="{{ route('admin.dashboard') }}" class="btn btn-brand">
-                ⚙ Naar Admin Dashboard →
-            </a>
-        @endif
     </div>
 
     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 3rem;" class="cart-grid">
@@ -84,7 +78,7 @@
                                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.25rem;">
                                         <h3 style="font-size: 1.4rem;">{{ $c->product_name }}</h3>
                                         <span class="badge-status badge-available" style="font-size: 0.75rem;">
-                                            {{ $c->status === 'delivered' ? 'Afgeleverd' : ($c->status === 'shipped' ? 'Verzonden' : 'Geclaimd') }}
+                                            {{ $c->statusLabel() }}
                                         </span>
                                     </div>
                                     <p style="font-family: var(--font-body); font-weight: 700; font-size: 0.9rem; color: #555; text-transform: uppercase;">

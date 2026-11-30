@@ -58,6 +58,27 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    /** Bewerker: medewerker die bestellingen inpakt en de status bijwerkt. */
+    public function isBewerker(): bool
+    {
+        return $this->role === 'bewerker';
+    }
+
+    /** Beheerders en bewerkers: mogen inloggen via /admin en bestellingen beheren. */
+    public function isStaff(): bool
+    {
+        return $this->isAdmin() || $this->isBewerker();
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            'admin' => 'Beheerder',
+            'bewerker' => 'Bewerker',
+            default => 'Medewerker',
+        };
+    }
+
     public function assignedCodes(): HasMany
     {
         return $this->hasMany(Code::class, 'assigned_to');
