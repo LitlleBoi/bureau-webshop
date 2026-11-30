@@ -21,6 +21,7 @@
                 <th>Afbeelding & Naam</th>
                 <th>Categorie</th>
                 <th>Kleuren & Maten</th>
+                <th>Voorraad</th>
                 <th>Status</th>
                 <th style="text-align: right;">Acties</th>
             </tr>
@@ -55,12 +56,17 @@
                         </div>
                     </td>
                     <td>
-                        <form action="{{ route('admin.products.toggle', $p->id) }}" method="POST">
-                            @csrf
-                            <button type="submit" class="badge-status {{ $p->available ? 'badge-available' : 'badge-soldout' }}" style="cursor: pointer; border: 1px solid currentColor;">
-                                {{ $p->available ? '✓ Beschikbaar' : '✕ Uitverkocht' }}
-                            </button>
-                        </form>
+                        @php $leeg = $p->variants->where('stock', 0)->count(); @endphp
+                        <strong style="font-size: 1.1rem; display: block;">{{ $p->totalStock() }} stuks</strong>
+                        @if($leeg > 0 && $p->isClaimable())
+                            <span style="display: block; font-size: 0.75rem; color: #C2361C;">{{ $leeg }} {{ $leeg === 1 ? 'variant' : 'varianten' }} op 0</span>
+                        @endif
+                        <a href="{{ route('admin.products.stock.edit', $p->id) }}" class="btn btn-outline btn-sm" style="margin-top: 0.4rem;">Voorraad beheren</a>
+                    </td>
+                    <td>
+                        <span class="badge-status {{ $p->isClaimable() ? 'badge-available' : 'badge-soldout' }}">
+                            {{ $p->isClaimable() ? '✓ Beschikbaar' : '✕ Uitverkocht' }}
+                        </span>
                     </td>
                     <td style="text-align: right;">
                         <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">

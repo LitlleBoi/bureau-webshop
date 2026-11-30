@@ -64,7 +64,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Zwart', 'Wit'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => 'Bestseller',
             ],
             [
@@ -75,7 +75,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1759572095384-1a7e646d0d4f?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Zwart', 'Wit', 'Geel'],
                 'sizes' => ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
-                'available' => true,
+                'stock' => 10,
                 'tag' => null,
             ],
             [
@@ -86,7 +86,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1576188973526-0e5d7047b0cf?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Grijs', 'Zwart', 'Crème'],
                 'sizes' => ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
-                'available' => true,
+                'stock' => 10,
                 'tag' => 'Nieuw',
             ],
             [
@@ -97,7 +97,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Zwart/Geel', 'Wit/Zwart'],
                 'sizes' => ['36–40', '41–46'],
-                'available' => true,
+                'stock' => 10,
                 'tag' => null,
             ],
             [
@@ -108,7 +108,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1515706886582-54c73c5eaf41?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Geel', 'Zwart'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => 'Populair',
             ],
             [
@@ -119,7 +119,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1590330297626-d7aff25a0431?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Zwart', 'Goud'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => 'Fan favourite',
             ],
             [
@@ -130,7 +130,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1575377427642-087cf684ad4f?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Geel', 'Zwart', 'Blauw'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => 'Eco',
             ],
             [
@@ -141,7 +141,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1619559246827-ec36cb24e7d1?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Mix'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => null,
             ],
             [
@@ -152,7 +152,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Zwart', 'Geel', 'Grijs'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => null,
             ],
             [
@@ -163,7 +163,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Zwart', 'Geel'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => null,
             ],
             [
@@ -174,7 +174,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1533462732-6d2791586e69?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Geel/Zwart'],
                 'sizes' => ['S/M', 'L/XL'],
-                'available' => false,
+                'stock' => 0,
                 'tag' => 'Uitverkocht',
             ],
             [
@@ -185,7 +185,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1568650108567-f040f546ce15?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Naturel', 'Zwart'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => 'Bestseller',
             ],
             [
@@ -196,7 +196,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Goud', 'Zilver', 'Zwart'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => null,
             ],
             [
@@ -207,7 +207,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1599598425947-5202edd56fde?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Geel/Zwart'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => null,
             ],
             [
@@ -218,13 +218,16 @@ class DatabaseSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1608736551786-b33bb3a4bf48?w=600&h=600&fit=crop&auto=format',
                 'colors' => ['Goud', 'Zwart', 'Rood'],
                 'sizes' => null,
-                'available' => true,
+                'stock' => 10,
                 'tag' => 'Seizoen',
             ],
         ];
 
         foreach ($products as $p) {
-            Product::create($p);
+            // 'stock' = voorraad voor elke kleur/maat-combinatie van dit product
+            $stock = $p['stock'] ?? 0;
+            unset($p['stock']);
+            Product::create($p)->syncVariants($stock);
         }
 
         // 3. Codes

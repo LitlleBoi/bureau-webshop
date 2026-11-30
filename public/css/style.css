@@ -1165,3 +1165,36 @@ h3, h4 {
     box-shadow: none;
   }
 }
+
+/* ─── Paginering ─────────────────────────────────────────────── */
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.pagination-info {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.pagination-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pagination-links .btn {
+  min-width: 2.5rem;
+}
+.pagination-links .is-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.pagination-dots {
+  padding: 0 0.25rem;
+  color: var(--color-muted);
+}

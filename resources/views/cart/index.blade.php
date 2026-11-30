@@ -48,9 +48,10 @@
                                         · Maat: <strong>{{ $row['item']['size'] }}</strong>
                                     @endif
                                 </p>
-                                @unless($product->available)
-                                    <p style="color: #dc2626; font-weight: 700; font-size: 0.85rem; margin-top: 0.25rem;">⚠ Niet meer beschikbaar — verwijder dit item.</p>
-                                @endunless
+                                @php $variant = $product->variantFor($row['item']['color'] ?? null, $row['item']['size'] ?? null); @endphp
+                                @if(!$variant || $variant->stock <= 0)
+                                    <p style="color: #dc2626; font-weight: 700; font-size: 0.85rem; margin-top: 0.25rem;">⚠ Deze kleur/maat is niet meer op voorraad — verwijder dit item.</p>
+                                @endif
                             </div>
 
                             <div style="display: flex; justify-content: flex-end; align-items: flex-end; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border-light);">

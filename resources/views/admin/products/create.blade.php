@@ -60,12 +60,9 @@
                 </div>
             </div>
 
-            <div class="form-group" style="margin-top: 1rem;">
-                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-family: var(--font-body); font-weight: 700; text-transform: uppercase;">
-                    <input type="checkbox" name="available" value="1" checked style="width: 20px; height: 20px; accent-color: var(--color-brand);">
-                    <span>Direct beschikbaar voor claimen</span>
-                </label>
-            </div>
+            <p style="font-size: 0.85rem; color: var(--color-muted);">
+                Na het opslaan vul je de voorraad per kleur en maat in.
+            </p>
 
             <div style="margin-top: 2.5rem; display: flex; gap: 1rem;">
                 <button type="submit" class="btn btn-brand" style="flex: 1;">

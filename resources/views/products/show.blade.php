@@ -32,8 +32,8 @@
                 <span style="font-family: var(--font-body); font-weight: 700; font-size: 1rem; text-transform: uppercase; color: var(--color-muted); letter-spacing: 0.15em;">
                     {{ $product->category }}
                 </span>
-                <span class="badge-status {{ $product->available ? 'badge-available' : 'badge-soldout' }}">
-                    {{ $product->available ? 'Op voorraad' : 'Tijdelijk uitverkocht' }}
+                <span class="badge-status {{ $product->isClaimable() ? 'badge-available' : 'badge-soldout' }}">
+                    {{ $product->isClaimable() ? 'Op voorraad' : 'Tijdelijk uitverkocht' }}
                 </span>
             </div>
 
@@ -51,13 +51,14 @@
                 {{ $product->description }}
             </p>
 
-            @if($product->available)
-                <form action="{{ route('cart.add') }}" method="POST" id="addToCartForm">
+            @if($product->isClaimable())
+                @php $first = $product->firstAvailableVariant(); @endphp
+                <form action="{{ route('cart.add') }}" method="POST" id="addToCartForm" data-stock='@json($product->stockMap())'>
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
-                    <input type="hidden" name="color" id="selectedColor" value="{{ $product->colors[0] ?? 'Standaard' }}">
+                    <input type="hidden" name="color" id="selectedColor" value="{{ $first->color }}">
                     @if(!empty($product->sizes))
-                        <input type="hidden" name="size" id="selectedSize" value="{{ $product->sizes[0] ?? '' }}">
+                        <input type="hidden" name="size" id="selectedSize" value="{{ $first->size }}">
                     @endif
 
                     <!-- Kleur Selectie -->
@@ -67,7 +68,7 @@
                             <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
                                 @foreach($product->colors as $index => $color)
                                     <button type="button" 
-                                            class="option-chip-color {{ $index === 0 ? 'selected' : '' }}" 
+                                            class="option-chip-color {{ $color === $first->color ? 'selected' : '' }}"
                                             data-value="{{ $color }}"
                                             style="padding: 0.6rem 1.25rem; border: 1px solid var(--color-border); background-color: #fff; font-family: var(--font-body); font-weight: 700; font-size: 1rem; cursor: pointer; text-transform: uppercase;">
                                         {{ $color }}
@@ -84,7 +85,7 @@
                             <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
                                 @foreach($product->sizes as $index => $size)
                                     <button type="button" 
-                                            class="option-chip-size {{ $index === 0 ? 'selected' : '' }}" 
+                                            class="option-chip-size {{ $size === $first->size ? 'selected' : '' }}"
                                             data-value="{{ $size }}"
                                             style="padding: 0.6rem 1.25rem; border: 1px solid var(--color-border); background-color: #fff; font-family: var(--font-body); font-weight: 700; font-size: 1rem; cursor: pointer; text-transform: uppercase;">
                                         {{ $size }}
@@ -94,12 +95,57 @@
                         </div>
                     @endif
 
-                    <div style="margin-top: 2.5rem;">
-                        <button type="submit" class="btn btn-brand btn-block" style="padding: 1.1rem; font-size: 1.15rem;">
+                    <p id="variantStock" style="margin-top: 1.5rem; font-family: var(--font-body); font-weight: 700; font-size: 0.95rem;"></p>
+
+                    <div style="margin-top: 1rem;">
+                        <button type="submit" id="addToCartBtn" class="btn btn-brand btn-block" style="padding: 1.1rem; font-size: 1.15rem;">
                             Plaats in winkelmand & Doorgaan →
                         </button>
                     </div>
                 </form>
+
+                <script>
+                // Voorraad per kleur/maat: toon hoeveel er zijn en blokkeer uitverkochte combinaties
+                document.addEventListener('DOMContentLoaded', () => {
+                    const form = document.getElementById('addToCartForm');
+                    const stock = JSON.parse(form.dataset.stock);
+                    const colorInput = document.getElementById('selectedColor');
+                    const sizeInput = document.getElementById('selectedSize');
+                    const info = document.getElementById('variantStock');
+                    const btn = document.getElementById('addToCartBtn');
+                    const qty = (color, size) => stock[color + '|' + (size ?? '')] ?? 0;
+
+                    function update() {
+                        const color = colorInput.value;
+                        const size = sizeInput ? sizeInput.value : '';
+
+                        // Maten die in deze kleur op zijn doorstrepen
+                        document.querySelectorAll('.option-chip-size').forEach(chip => {
+                            chip.classList.toggle('is-soldout', qty(color, chip.dataset.value) <= 0);
+                        });
+                        // Kleuren die in geen enkele maat meer op voorraad zijn doorstrepen
+                        document.querySelectorAll('.option-chip-color').forEach(chip => {
+                            const total = Object.entries(stock)
+                                .filter(([k]) => k.split('|')[0] === chip.dataset.value)
+                                .reduce((sum, [, n]) => sum + n, 0);
+                            chip.classList.toggle('is-soldout', total <= 0);
+                        });
+
+                        const n = qty(color, size);
+                        btn.disabled = n <= 0;
+                        btn.style.opacity = n <= 0 ? '0.5' : '';
+                        btn.style.cursor = n <= 0 ? 'not-allowed' : '';
+                        info.textContent = n <= 0
+                            ? '✕ Deze combinatie is uitverkocht. Kies een andere kleur' + (sizeInput ? ' of maat' : '') + '.'
+                            : (n <= 5 ? '⚠ Nog maar ' + n + ' op voorraad' : '✓ Op voorraad');
+                        info.style.color = n <= 0 ? '#C2361C' : (n <= 5 ? '#b45309' : '#17824A');
+                    }
+
+                    document.querySelectorAll('.option-chip-color, .option-chip-size')
+                        .forEach(chip => chip.addEventListener('click', () => setTimeout(update)));
+                    update();
+                });
+                </script>
             @else
                 <div style="padding: 1.5rem; background-color: #fee2e2; border: 2px solid #f87171; text-align: center;">
                     <p style="font-family: var(--font-display); font-weight: 900; font-size: 1.25rem; text-transform: uppercase; color: #b91c1c;">
@@ -158,6 +204,10 @@
 .option-chip-color.selected, .option-chip-size.selected {
     background-color: var(--color-ink) !important;
     color: var(--color-cream) !important;
+}
+.option-chip-color.is-soldout, .option-chip-size.is-soldout {
+    text-decoration: line-through;
+    opacity: 0.45;
 }
 </style>
 @endsection

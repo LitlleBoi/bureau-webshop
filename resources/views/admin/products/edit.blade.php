@@ -64,11 +64,13 @@
                 </div>
             </div>
 
-            <div class="form-group" style="margin-top: 1rem;">
-                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-family: var(--font-body); font-weight: 700; text-transform: uppercase;">
-                    <input type="checkbox" name="available" value="1" {{ $product->available ? 'checked' : '' }} style="width: 20px; height: 20px; accent-color: var(--color-brand);">
-                    <span>Beschikbaar voor claimen</span>
-                </label>
+            <div class="form-group">
+                <label class="form-label">Voorraad</label>
+                <p style="font-size: 0.95rem;">
+                    Totaal <strong>{{ $product->totalStock() }}</strong> stuks, ingedeeld per kleur en maat.
+                    <a href="{{ route('admin.products.stock.edit', $product->id) }}" style="text-decoration: underline; font-weight: 700;">Voorraad beheren →</a>
+                </p>
+                <span style="display: block; margin-top: 0.35rem; font-size: 0.85rem; color: var(--color-muted);">Voeg je hierboven een kleur of maat toe, dan begint die op voorraad 0.</span>
             </div>
 
             <div style="margin-top: 2.5rem; display: flex; gap: 1rem;">

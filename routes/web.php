@@ -58,7 +58,8 @@ Route::middleware(['admin.ip', 'admin'])->prefix('admin')->name('admin.')->group
     Route::get('/product-bewerken/{id}', [AdminController::class, 'editProduct'])->name('products.edit');
     Route::post('/product-bewerken/{id}', [AdminController::class, 'updateProduct'])->name('products.update');
     Route::post('/product-verwijderen/{id}', [AdminController::class, 'deleteProduct'])->name('products.delete');
-    Route::post('/product-beschikbaarheid/{id}', [AdminController::class, 'toggleAvailability'])->name('products.toggle');
+    Route::get('/product-voorraad/{id}', [AdminController::class, 'editStock'])->name('products.stock.edit');
+    Route::post('/product-voorraad/{id}', [AdminController::class, 'updateStock'])->name('products.stock');
     
     // Codes beheren
     Route::get('/codes', [AdminController::class, 'codes'])->name('codes.index');

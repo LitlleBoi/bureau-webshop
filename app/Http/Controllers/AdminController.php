@@ -39,7 +39,7 @@ class AdminController extends Controller
         }
 
         $productsCount = Product::count();
-        $availableProductsCount = Product::where('available', true)->count();
+        $availableProductsCount = Product::claimable()->count();
         $codesCount = Code::count();
         $usedCodesCount = Code::where('used', true)->count();
         $usersCount = User::count();
@@ -136,7 +136,6 @@ class AdminController extends Controller
             'colors' => 'required|string',
             'sizes' => 'nullable|string',
             'tag' => 'nullable|string|max:50',
-            'available' => 'nullable|boolean',
         ]);
 
         $colorsArray = array_values(array_filter(array_map('trim', explode(',', $validated['colors']))));
@@ -144,7 +143,7 @@ class AdminController extends Controller
             ? array_values(array_filter(array_map('trim', explode(',', $validated['sizes']))))
             : null;
 
-        Product::create([
+        $product = Product::create([
             'name' => $validated['name_nl'],
             'name_nl' => $validated['name_nl'],
             'category' => $validated['category'],
@@ -153,10 +152,12 @@ class AdminController extends Controller
             'colors' => $colorsArray,
             'sizes' => $sizesArray,
             'tag' => $validated['tag'] ?? null,
-            'available' => $request->has('available'),
         ]);
+        $product->syncVariants();
 
-        return redirect()->route('admin.products.index')->with('success', 'Product succesvol aangemaakt!');
+        // Direct door naar de voorraad per kleur/maat
+        return redirect()->route('admin.products.stock.edit', $product->id)
+            ->with('success', 'Product aangemaakt! Vul nu de voorraad per kleur en maat in.');
     }
 
     public function editProduct($id)
@@ -193,18 +194,45 @@ class AdminController extends Controller
             'colors' => $colorsArray,
             'sizes' => $sizesArray,
             'tag' => $validated['tag'] ?? null,
-            'available' => $request->has('available'),
         ]);
+        // Nieuwe kleuren/maten krijgen voorraad 0, verwijderde kleuren/maten verdwijnen
+        $product->syncVariants();
 
         return redirect()->route('admin.products.index')->with('success', 'Product succesvol bijgewerkt!');
     }
 
-    public function toggleAvailability($id)
+    /** Voorraad per kleur/maat bekijken en aanpassen. */
+    public function editStock($id)
     {
         $product = Product::findOrFail($id);
-        $product->update(['available' => !$product->available]);
+        $product->syncVariants(); // voor de zekerheid: elke combinatie heeft een regel
 
-        return back()->with('success', 'Status van ' . $product->name_nl . ' aangepast.');
+        return view('admin.products.stock', compact('product'));
+    }
+
+    public function updateStock(Request $request, $id)
+    {
+        $product = Product::findOrFail($id);
+
+        $request->validate([
+            'stock' => 'array',
+            'stock.*' => 'nullable|integer|min:0|max:1000000',
+        ], [
+            'stock.*.integer' => 'Voorraad moet een heel getal zijn.',
+            'stock.*.min' => 'Voorraad kan niet negatief zijn.',
+        ]);
+
+        // Lege velden tellen als 0
+        $input = $request->input('stock', []);
+        foreach ($product->variants as $variant) {
+            if (array_key_exists($variant->id, $input)) {
+                $variant->update(['stock' => (int) ($input[$variant->id] ?? 0)]);
+            }
+        }
+
+        $product->load('variants');
+        return redirect()->route('admin.products.stock.edit', $product->id)
+            ->with('success', "Voorraad van {$product->name_nl} opgeslagen (totaal {$product->totalStock()} stuks).");
     }
 
     public function deleteProduct($id)

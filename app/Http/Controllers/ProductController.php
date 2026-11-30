@@ -9,7 +9,7 @@ class ProductController extends Controller
 {
     public function home()
     {
-        $featuredProducts = Product::where('available', true)->take(4)->get();
+        $featuredProducts = Product::claimable()->take(4)->get();
         $categories = Product::select('category')->distinct()->pluck('category');
 
         return view('pages.home', compact('featuredProducts', 'categories'));

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Code;
 use App\Models\Claim;
 use Illuminate\Http\Request;
@@ -65,14 +66,33 @@ class CartController extends Controller
             return back()->with('error', 'Je winkelwagen zit vol.');
         }
 
+        $product = Product::find($validated['product_id']);
+        $size = ($validated['size'] ?? '') === '' ? null : $validated['size'];
+
+        // Voorraad geldt per kleur + maat
+        $variant = $product->variantFor($validated['color'], $size);
+        if (!$variant) {
+            return back()->with('error', 'Kies een geldige kleur' . (!empty($product->sizes) ? ' en maat' : '') . '.');
+        }
+        if ($variant->stock <= 0) {
+            return back()->with('error', "{$product->name_nl} ({$variant->label()}) is helaas uitverkocht.");
+        }
+
+        // Niet meer van deze kleur/maat in de winkelwagen dan er op voorraad is
+        $inCart = count(array_filter($items, fn ($i) => (int) $i['product_id'] === $product->id
+            && ($i['color'] ?? null) === $variant->color
+            && (($i['size'] ?? '') === '' ? null : $i['size']) === $variant->size));
+        if ($inCart >= $variant->stock) {
+            return back()->with('error', "Er zijn nog maar {$variant->stock} stuks van {$product->name_nl} ({$variant->label()}) op voorraad.");
+        }
+
         $items[] = [
             'product_id' => (int) $validated['product_id'],
-            'color' => $validated['color'],
-            'size' => $validated['size'] ?? null,
+            'color' => $variant->color,
+            'size' => $variant->size,
         ];
         session()->put('cart_items', $items);
 
-        $product = Product::find($validated['product_id']);
         $msg = ($product->name_nl ?? 'Product') . ' is toegevoegd aan je winkelwagen! (' . count($items) . ' ' . (count($items) === 1 ? 'item' : 'items') . ')';
 
         // Vanuit het productoverzicht: op dezelfde pagina blijven
@@ -120,8 +140,10 @@ class CartController extends Controller
             if (!$product) {
                 return back()->with('error', 'Een product in je winkelwagen bestaat niet meer. Verwijder het en probeer opnieuw.');
             }
-            if (!$product->available) {
-                return back()->with('error', $product->name_nl . ' is momenteel helaas niet beschikbaar. Verwijder het uit je winkelwagen.');
+            $variant = $product->variantFor($item['color'] ?? null, $item['size'] ?? null);
+            if (!$variant || $variant->stock <= 0) {
+                $wat = $variant ? "{$product->name_nl} ({$variant->label()})" : $product->name_nl;
+                return back()->with('error', "{$wat} is momenteel helaas niet beschikbaar. Verwijder het uit je winkelwagen.");
             }
         }
 
@@ -156,6 +178,30 @@ class CartController extends Controller
                 return "Je hebt {$count} producten in je winkelwagen, maar deze code is nog maar geldig voor {$remaining} "
                     . ($remaining === 1 ? 'product' : 'producten')
                     . ". Verwijder {$teVeel} " . ($teVeel === 1 ? 'product' : 'producten') . ' uit je winkelwagen.';
+            }
+
+            // Voorraad controleren met lock, zodat twee bestellingen tegelijk niet meer claimen dan er is
+            // (per kleur/maat-variant)
+            $perVariant = [];
+            foreach ($items as $item) {
+                $variantId = $products->get($item['product_id'])->variantFor($item['color'] ?? null, $item['size'] ?? null)->id;
+                $perVariant[$variantId] = ($perVariant[$variantId] ?? 0) + 1;
+            }
+            $locked = ProductVariant::with('product')->whereIn('id', array_keys($perVariant))->lockForUpdate()->get()->keyBy('id');
+            foreach ($perVariant as $variantId => $aantal) {
+                $variant = $locked->get($variantId);
+                if (!$variant) {
+                    return 'Een product in je winkelwagen is niet meer beschikbaar. Verwijder het en probeer opnieuw.';
+                }
+                $naam = "{$variant->product->name_nl} ({$variant->label()})";
+                if ($variant->stock < $aantal) {
+                    return $variant->stock === 0
+                        ? "{$naam} is helaas uitverkocht. Verwijder het uit je winkelwagen."
+                        : "Er zijn nog maar {$variant->stock} stuks van {$naam} op voorraad, je hebt er {$aantal} in je winkelwagen.";
+                }
+            }
+            foreach ($perVariant as $variantId => $aantal) {
+                $locked->get($variantId)->decrement('stock', $aantal);
             }
 
             $claimIds = [];

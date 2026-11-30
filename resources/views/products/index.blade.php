@@ -61,8 +61,8 @@
                     <div class="product-card-body">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
                             <span class="product-card-category">{{ $p->category }}</span>
-                            <span class="badge-status {{ $p->available ? 'badge-available' : 'badge-soldout' }}">
-                                {{ $p->available ? 'Beschikbaar' : 'Uitverkocht' }}
+                            <span class="badge-status {{ $p->isClaimable() ? 'badge-available' : 'badge-soldout' }}">
+                                {{ $p->isClaimable() ? 'Beschikbaar' : 'Uitverkocht' }}
                             </span>
                         </div>
 
@@ -74,13 +74,14 @@
 
                         <div class="product-card-footer">
                             <div class="product-card-actions" style="display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.5rem; width: 100%;">
-                                @if($p->available)
+                                @if($p->isClaimable())
                                     <form action="{{ route('cart.add') }}" method="POST" style="flex: 1 1 0; min-width: 0; margin: 0; display: flex;">
                                         @csrf
                                         <input type="hidden" name="product_id" value="{{ $p->id }}">
-                                        <input type="hidden" name="color" value="{{ $p->colors[0] ?? 'Standaard' }}">
-                                        @if(!empty($p->sizes))
-                                            <input type="hidden" name="size" value="{{ $p->sizes[0] }}">
+                                        @php $first = $p->firstAvailableVariant(); @endphp
+                                        <input type="hidden" name="color" value="{{ $first->color }}">
+                                        @if($first->size !== null)
+                                            <input type="hidden" name="size" value="{{ $first->size }}">
                                         @endif
                                         <input type="hidden" name="stay" value="1">
                                         <button type="submit" class="btn btn-brand btn-sm" title="In winkelwagen" style="width: 100%;">+ Winkelwagen</button>
