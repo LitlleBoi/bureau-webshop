@@ -9,7 +9,12 @@ class ProductController extends Controller
 {
     public function home()
     {
-        $featuredProducts = Product::claimable()->take(4)->get();
+        // Alle producten tonen (ook zonder voorraad), producten op voorraad eerst.
+        $featuredProducts = Product::withExists(['variants as in_stock' => fn ($q) => $q->where('stock', '>', 0)])
+            ->orderByDesc('in_stock')
+            ->orderBy('id')
+            ->take(4)
+            ->get();
         $categories = Product::select('category')->distinct()->pluck('category');
 
         return view('pages.home', compact('featuredProducts', 'categories'));
