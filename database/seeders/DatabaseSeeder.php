@@ -15,11 +15,23 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Online: alleen een lege database vullen, zonder de bekende testwachtwoorden en -codes
+        $production = app()->isProduction();
+        if ($production && User::exists()) {
+            return;
+        }
+
+        $adminPassword = env('ADMIN_PASSWORD') ?: ($production ? null : 'admin123');
+        $bewerkerPassword = env('BEWERKER_PASSWORD') ?: ($production ? null : 'bewerker123');
+        if (!$adminPassword || !$bewerkerPassword) {
+            throw new \RuntimeException('Stel ADMIN_PASSWORD en BEWERKER_PASSWORD in.');
+        }
+
         // 1. Users
         $admin = User::create([
             'name' => 'Admin Het BUREAU',
             'email' => 'admin@hetbureau.nl',
-            'password' => Hash::make('admin123'),
+            'password' => Hash::make($adminPassword),
             'role' => 'admin',
             'code_used' => false,
             'address' => 'Keizersgracht 200, 1016 AA Amsterdam',
@@ -29,30 +41,32 @@ class DatabaseSeeder extends Seeder
         User::create([
             'name' => 'Bewerker Magazijn',
             'email' => 'bewerker@hetbureau.nl',
-            'password' => Hash::make('bewerker123'),
+            'password' => Hash::make($bewerkerPassword),
             'role' => 'bewerker',
             'code_used' => false,
         ]);
 
-        $jan = User::create([
-            'name' => 'Jan de Vries',
-            'email' => 'jan@hetbureau.nl',
-            'password' => Hash::make('welkom123'),
-            'role' => 'employee',
-            'code_used' => false,
-            'address' => 'Kalverstraat 12, 1012 NX Amsterdam',
-            'phone' => '06-12345678',
-        ]);
+        if (!$production) {
+            $jan = User::create([
+                'name' => 'Jan de Vries',
+                'email' => 'jan@hetbureau.nl',
+                'password' => Hash::make('welkom123'),
+                'role' => 'employee',
+                'code_used' => false,
+                'address' => 'Kalverstraat 12, 1012 NX Amsterdam',
+                'phone' => '06-12345678',
+            ]);
 
-        $lisa = User::create([
-            'name' => 'Lisa Bakker',
-            'email' => 'lisa@hetbureau.nl',
-            'password' => Hash::make('welkom123'),
-            'role' => 'employee',
-            'code_used' => false,
-            'address' => 'Prinsengracht 45, 1015 DK Amsterdam',
-            'phone' => '06-87654321',
-        ]);
+            $lisa = User::create([
+                'name' => 'Lisa Bakker',
+                'email' => 'lisa@hetbureau.nl',
+                'password' => Hash::make('welkom123'),
+                'role' => 'employee',
+                'code_used' => false,
+                'address' => 'Prinsengracht 45, 1015 DK Amsterdam',
+                'phone' => '06-87654321',
+            ]);
+        }
 
         // 2. Products
         $products = [
@@ -230,7 +244,11 @@ class DatabaseSeeder extends Seeder
             Product::create($p)->syncVariants($stock);
         }
 
-        // 3. Codes
+        // 3. Codes (alleen lokaal)
+        if ($production) {
+            return;
+        }
+
         Code::create([
             'code' => 'HB-1001',
             'assigned_to' => $jan->id,

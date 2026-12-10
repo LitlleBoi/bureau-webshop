@@ -7,8 +7,7 @@
             <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; background:#ffffff; border:1px solid #ddd;">
                 <tr><td style="background:#111; color:#fff; padding:20px 28px; font-size:20px; font-weight:bold; letter-spacing:1px;">HET BUREAU</td></tr>
                 <tr><td style="padding:28px;">
-                    <p style="font-size:16px; margin:0 0 16px;">Beste {{ $name }},</p>
-                    <p style="font-size:16px; margin:0 0 20px;">Goed nieuws! Je bestelling is ingepakt en <strong>ligt klaar om opgehaald te worden</strong>.</p>
+                    {{ $top }}
 
                     <p style="font-size:13px; font-weight:bold; text-transform:uppercase; color:#666; margin:0 0 8px;">Je bestelling</p>
                     <table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eee; margin-bottom:24px;">
@@ -33,8 +32,7 @@
                         </td></tr>
                     </table>
 
-                    <p style="font-size:15px; margin:0 0 8px;">Neem deze e-mail of je medewerkerscode mee bij het ophalen.</p>
-                    <p style="font-size:15px; margin:24px 0 0;">Met vriendelijke groet,<br><strong>Het BUREAU</strong></p>
+                    {{ $bottom }}
                 </td></tr>
             </table>
         </td></tr>

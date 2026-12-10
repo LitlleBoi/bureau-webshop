@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+node_modules
+vendor
+_backup_react_tsx
+documents
+src
+tests
+*.sql
+database/*.sqlite*
+bootstrap/cache/*.php
+storage/logs/*.log
+storage/framework/views/*.php
+storage/framework/sessions/*
+storage/framework/cache/data/*

@@ -29,7 +29,7 @@ class AdminController extends Controller
             ->groupBy(fn ($c) => $c->order_ref ?? ('C' . $c->id))
             ->take(100);
 
-        $statusCounts = Claim::selectRaw('status, count(distinct coalesce(order_ref, id)) as total')
+        $statusCounts = Claim::selectRaw('status, count(distinct coalesce(order_ref, cast(id as varchar(20)))) as total')
             ->groupBy('status')->pluck('total', 'status');
 
         $pickupLocation = config('admin.pickup_location');
@@ -133,7 +133,7 @@ class AdminController extends Controller
             'name_nl' => 'required|string|max:255',
             'category' => 'required|string|max:100',
             'description' => 'required|string',
-            'image' => 'required|url',
+            'image' => 'required|url|max:255',
             'colors' => 'required|string',
             'sizes' => 'nullable|string',
             'tag' => 'nullable|string|max:50',
@@ -175,7 +175,7 @@ class AdminController extends Controller
             'name_nl' => 'required|string|max:255',
             'category' => 'required|string|max:100',
             'description' => 'required|string',
-            'image' => 'required|url',
+            'image' => 'required|url|max:255',
             'colors' => 'required|string',
             'sizes' => 'nullable|string',
             'tag' => 'nullable|string|max:50',

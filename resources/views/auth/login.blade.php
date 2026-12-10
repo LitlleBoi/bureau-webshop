@@ -40,6 +40,7 @@
                         <input type="checkbox" name="remember" style="accent-color: var(--color-brand); width: 18px; height: 18px;">
                         <span>Onthoud mij</span>
                     </label>
+                    <a href="{{ route('password.request') }}" style="color: var(--color-orange); font-weight: 700; text-decoration: underline;">Wachtwoord vergeten?</a>
                 </div>
 
                 <button type="submit" class="btn btn-brand btn-block" style="padding: 1rem; font-size: 1.1rem;">

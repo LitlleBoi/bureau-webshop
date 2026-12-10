@@ -31,9 +31,9 @@ class ProductController extends Controller
         if ($request->filled('q')) {
             $searchTerm = $request->q;
             $query->where(function ($q) use ($searchTerm) {
-                $q->where('name_nl', 'like', "%{$searchTerm}%")
-                  ->orWhere('description', 'like', "%{$searchTerm}%")
-                  ->orWhere('category', 'like', "%{$searchTerm}%");
+                $q->whereLike('name_nl', "%{$searchTerm}%")
+                  ->orWhereLike('description', "%{$searchTerm}%")
+                  ->orWhereLike('category', "%{$searchTerm}%");
             });
         }
 

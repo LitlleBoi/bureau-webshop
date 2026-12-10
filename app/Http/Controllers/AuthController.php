@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\Welcome;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
 {
@@ -73,6 +75,13 @@ class AuthController extends Controller
             'role' => 'employee',
             'code_used' => false,
         ]);
+
+        // Lukt de mail niet, dan is het account wel gewoon aangemaakt
+        try {
+            Mail::to($user->email)->send(new Welcome($user->name, $user->email));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         Auth::login($user);
         $request->session()->regenerate();

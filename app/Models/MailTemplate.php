@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
+
+/**
+ * Door de beheerder aangepaste tekst van een vaste mail.
+ * De lijst met mails ligt vast in TEMPLATES: ze zijn te bewerken, niet toe te voegen of te verwijderen.
+ */
+class MailTemplate extends Model
+{
+    protected $fillable = ['key', 'subject', 'body_top', 'body_bottom'];
+
+    public const TEMPLATES = [
+        'welcome' => [
+            'label' => 'Welkom',
+            'when' => 'De klant krijgt deze mail na het aanmelden.',
+            'block' => 'het e-mailadres van de klant en de knop naar de webshop',
+            'variables' => [
+                'naam' => 'Naam van de klant',
+                'email' => 'E-mailadres van de klant',
+            ],
+            'subject' => 'Welkom bij de webshop van Het BUREAU',
+            'body_top' => "Beste {naam},\n\nWelkom! Je account voor onze webshop is aangemaakt.",
+            'body_bottom' => "Heb je een persoonlijke code? Log in, leg je producten in de winkelwagen en vul daar je code in.\n\nMet vriendelijke groet,\n**Het BUREAU**",
+        ],
+        'password-reset' => [
+            'label' => 'Wachtwoord vergeten',
+            'when' => 'De klant krijgt deze mail na het aanvragen van een nieuw wachtwoord.',
+            'block' => 'de knop om een nieuw wachtwoord te kiezen',
+            'variables' => [
+                'naam' => 'Naam van de klant',
+                'geldigheid' => 'Hoe lang de link werkt, bijv. "60 minuten"',
+            ],
+            'subject' => 'Nieuw wachtwoord kiezen — Het BUREAU',
+            'body_top' => "Beste {naam},\n\nJe hebt een nieuw wachtwoord aangevraagd. Klik op de knop om er een te kiezen. De link werkt **{geldigheid}**.",
+            'body_bottom' => "Heb je dit niet aangevraagd? Dan hoef je niets te doen; je wachtwoord blijft hetzelfde.\n\nMet vriendelijke groet,\n**Het BUREAU**",
+        ],
+        'code-assigned' => [
+            'label' => 'Persoonlijke code',
+            'when' => 'De klant krijgt deze mail als je een code voor diegene aanmaakt.',
+            'block' => 'de code(s) en de knop naar de webshop',
+            'variables' => [
+                'naam' => 'Naam van de klant',
+                'aantal_codes' => 'Bijv. "1 persoonlijke code"',
+                'producten' => 'Bijv. "2 producten"',
+            ],
+            'subject' => 'Je persoonlijke code — Het BUREAU',
+            'body_top' => "Beste {naam},\n\nWe hebben {aantal_codes} voor je klaargezet. Elke code is geldig voor **{producten}** in onze webshop.",
+            'body_bottom' => "Log in, leg je producten in de winkelwagen en vul daar je code in. De code werkt alleen met jouw account.\n\nMet vriendelijke groet,\n**Het BUREAU**",
+        ],
+        'order-ready' => [
+            'label' => 'Bestelling klaar om op te halen',
+            'when' => 'De klant krijgt deze mail als je een bestelling op "Klaar om op te halen" zet.',
+            'block' => 'de producten, de ophaallocatie, de openingstijden en je opmerking',
+            'variables' => [
+                'naam' => 'Naam van de klant',
+                'locatie' => 'Ophaallocatie',
+                'openingstijden' => 'Openingstijden',
+            ],
+            'subject' => 'Je bestelling ligt klaar om op te halen — Het BUREAU',
+            'body_top' => "Beste {naam},\n\nGoed nieuws! Je bestelling is ingepakt en **ligt klaar om opgehaald te worden**.",
+            'body_bottom' => "Neem deze e-mail of je medewerkerscode mee bij het ophalen.\n\nMet vriendelijke groet,\n**Het BUREAU**",
+        ],
+    ];
+
+    /** De teksten van een mail: aangepast door de beheerder, anders de standaardtekst. */
+    public static function texts(string $key): array
+    {
+        $fields = ['subject', 'body_top', 'body_bottom'];
+
+        return self::where('key', $key)->first()?->only($fields)
+            ?? array_intersect_key(self::TEMPLATES[$key], array_flip($fields));
+    }
+
+    /**
+     * Link naar de webshop, of null op localhost: die link werkt niet voor de klant
+     * en oogt verdacht voor spamfilters.
+     */
+    public static function shopUrl(): ?string
+    {
+        $url = route('products.index');
+
+        return in_array(parse_url($url, PHP_URL_HOST), ['localhost', '127.0.0.1'], true) ? null : $url;
+    }
+
+    /** Vult de {variabelen} in als platte tekst. */
+    public static function replaceVariables(string $text, array $variables): string
+    {
+        $replace = [];
+        foreach ($variables as $name => $value) {
+            $replace['{' . $name . '}'] = (string) $value;
+        }
+
+        return strtr(str_replace("\r\n", "\n", $text), $replace);
+    }
+
+    /** Platte tekst, zonder de sterretjes voor vet. */
+    public static function plain(string $text, array $variables): string
+    {
+        return self::replaceVariables(preg_replace('/\*\*(.+?)\*\*/s', '$1', $text), $variables);
+    }
+
+    /** Veilige HTML: alles ge-escaped, **vet** wordt vet en lege regels worden alinea's. */
+    public static function html(string $text, array $variables): HtmlString
+    {
+        $text = preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', e(str_replace("\r\n", "\n", $text)));
+        $text = self::replaceVariables($text, array_map(fn ($v) => e((string) $v), $variables));
+
+        $html = '';
+        foreach (preg_split('/\n{2,}/', trim($text)) as $paragraph) {
+            $html .= '<p style="font-size:16px; line-height:1.5; margin:0 0 16px;">' . nl2br($paragraph) . '</p>';
+        }
+
+        return new HtmlString($html);
+    }
+}

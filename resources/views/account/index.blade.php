@@ -82,6 +82,14 @@
                                     <p style="font-size: 0.85rem; color: var(--color-muted); margin-top: 0.25rem;">
                                         Code: <strong>{{ $c->code_value }}</strong> · Geclaimd op: {{ $c->created_at->format('d-m-Y H:i') }}
                                     </p>
+                                    @if($c->status === 'ready_for_pickup')
+                                        <p style="font-size: 0.9rem; margin-top: 0.75rem; padding: 0.75rem 1rem; background-color: #fff8d6; border: 1px solid #f0d860;">
+                                            <strong>Ophalen bij:</strong> {{ config('admin.pickup_location') }}
+                                            @if(config('admin.pickup_hours'))
+                                                <br>{{ config('admin.pickup_hours') }}
+                                            @endif
+                                        </p>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach

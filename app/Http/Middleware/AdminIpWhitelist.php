@@ -17,7 +17,10 @@ class AdminIpWhitelist
     {
         $allowed = config('admin.allowed_ips', []);
 
-        if (empty($allowed) || !IpUtils::checkIp((string) $request->ip(), $allowed)) {
+        $header = config('admin.ip_header');
+        $ip = $header ? $request->header($header) : $request->ip();
+
+        if (empty($allowed) || !IpUtils::checkIp((string) $ip, $allowed)) {
             abort(404);
         }
 

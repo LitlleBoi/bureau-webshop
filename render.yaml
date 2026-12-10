@@ -1,0 +1,49 @@
+# Render Blueprint: webshop (Docker). Database: Aiven (PostgreSQL). Mail: Brevo.
+services:
+  - type: web
+    name: bureau-webshop
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: Het BUREAU Webshop
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      # Vul je in bij het aanmaken: de Service URI van Aiven (postgres://...)
+      - key: DB_URL
+        sync: false
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      # Wachtwoorden van de eerste accounts (terug te vinden bij Environment in Render)
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: BEWERKER_PASSWORD
+        generateValue: true
+      # Vul je in bij het aanmaken: IP-adressen die /admin mogen openen (komma-gescheiden)
+      - key: ADMIN_ALLOWED_IPS
+        sync: false
+      # Mail via Brevo (het gratis plan van Render blokkeert gewone SMTP)
+      - key: MAIL_MAILER
+        value: brevo
+      - key: MAIL_FROM_NAME
+        value: Het BUREAU
+      # Vul je in bij het aanmaken: het afzenderadres dat je bij Brevo hebt bevestigd
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false

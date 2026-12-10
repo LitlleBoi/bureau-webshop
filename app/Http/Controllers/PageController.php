@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\ContactMessage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class PageController extends Controller
 {
@@ -16,35 +18,36 @@ class PageController extends Controller
         return view('pages.contact');
     }
 
+    /** Mailt het bericht van de klant direct naar het contactadres van de webshop. */
     public function sendContact(Request $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'subject' => 'nullable|string|max:255',
-            'message' => 'required|string',
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'subject' => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string', 'max:5000'],
+        ], [
+            'name.required' => 'Vul je naam in.',
+            'email.required' => 'Vul je e-mailadres in.',
+            'email.email' => 'Vul een geldig e-mailadres in.',
+            'subject.required' => 'Kies een onderwerp.',
+            'message.required' => 'Vul een bericht in.',
+            'message.max' => 'Je bericht mag maximaal 5000 tekens lang zijn.',
         ]);
 
-        $name = $request->input('name');
-        $email = $request->input('email');
-        $subject = $request->input('subject', 'Vraag via contactformulier');
-        $userMsg = $request->input('message');
+        try {
+            Mail::to(config('admin.contact_email'))->send(new ContactMessage(
+                $data['name'],
+                $data['email'],
+                $data['subject'],
+                $data['message'],
+            ));
+        } catch (\Throwable $e) {
+            report($e);
 
-        $fullSubject = "[Het BUREAU] {$subject} - {$name}";
-        $body = "Beste HR-afdeling van Het BUREAU,\n\n{$userMsg}\n\n---\nVerzonden via het contactformulier van Het BUREAU Webshop\nNaam: {$name}\nE-mailadres: {$email}";
+            return back()->withInput()->with('error', 'Je bericht kon niet worden verstuurd. Probeer het later opnieuw.');
+        }
 
-        $mailtoUrl = 'mailto:hr@hetbureau.nl?subject=' . rawurlencode($fullSubject) . '&body=' . rawurlencode($body);
-        $outlookWebUrl = 'https://outlook.office.com/mail/deeplink/compose?to=hr@hetbureau.nl&subject=' . rawurlencode($fullSubject) . '&body=' . rawurlencode($body);
-        $outlookLiveUrl = 'https://outlook.live.com/mail/0/deeplink/compose?to=hr@hetbureau.nl&subject=' . rawurlencode($fullSubject) . '&body=' . rawurlencode($body);
-
-        return back()->with([
-            'success' => 'Je bericht is klaargezet! We openen Outlook voor je.',
-            'mailto' => $mailtoUrl,
-            'outlookWeb' => $outlookWebUrl,
-            'outlookLive' => $outlookLiveUrl,
-            'recipient' => 'hr@hetbureau.nl',
-            'emailSubject' => $fullSubject,
-            'emailBody' => $body,
-        ]);
+        return redirect()->route('contact')->with('success', 'Je bericht is verstuurd! We reageren zo snel mogelijk.');
     }
 }

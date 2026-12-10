@@ -7,6 +7,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\AdminMailController;
+use App\Http\Controllers\PasswordResetController;
+use App\Models\MailTemplate;
 
 // ─── Publieke & Medewerker Pagina's ──────────────────────────────────────────
 Route::get('/', [ProductController::class, 'home'])->name('home');
@@ -21,14 +24,21 @@ Route::get('/winkelwagen/bevestiging/{claimId}', [CartController::class, 'succes
 
 Route::get('/over', [PageController::class, 'about'])->name('about');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
-Route::post('/contact', [PageController::class, 'sendContact'])->name('contact.send');
+Route::post('/contact', [PageController::class, 'sendContact'])->middleware('throttle:5,1,contact')->name('contact.send');
 
 // ─── Authenticatie ────────────────────────────────────────────────────────────
 Route::get('/inloggen', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/inloggen', [AuthController::class, 'login'])->name('login.post');
 Route::get('/aanmelden', [AuthController::class, 'showRegister'])->name('register');
-Route::post('/aanmelden', [AuthController::class, 'register'])->name('register.post');
+Route::post('/aanmelden', [AuthController::class, 'register'])->middleware('throttle:30,1,register')->name('register.post');
 Route::post('/uitloggen', [AuthController::class, 'logout'])->name('logout');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/wachtwoord-vergeten', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/wachtwoord-vergeten', [PasswordResetController::class, 'email'])->middleware('throttle:30,1,forgot')->name('password.email');
+    Route::get('/wachtwoord-herstellen/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/wachtwoord-herstellen', [PasswordResetController::class, 'update'])->middleware('throttle:30,1,reset')->name('password.update');
+});
 
 // ─── Ingelogde Medewerkers ────────────────────────────────────────────────────
 Route::middleware('auth')->group(function () {
@@ -66,4 +76,13 @@ Route::middleware(['admin.ip', 'admin'])->prefix('admin')->name('admin.')->group
     Route::post('/codes', [AdminController::class, 'storeCode'])->name('codes.store');
     Route::post('/codes-bulk', [AdminController::class, 'storeBulkCodes'])->name('codes.bulk');
     Route::post('/codes-verwijderen/{id}', [AdminController::class, 'deleteCode'])->name('codes.delete');
+
+    // Teksten van de mails bewerken (alleen de vaste mails uit MailTemplate)
+    Route::get('/mails', [AdminMailController::class, 'index'])->name('mails.index');
+    Route::prefix('mails/{key}')->whereIn('key', array_keys(MailTemplate::TEMPLATES))->name('mails.')->group(function () {
+        Route::get('/', [AdminMailController::class, 'edit'])->name('edit');
+        Route::post('/', [AdminMailController::class, 'update'])->name('update');
+        Route::post('/voorbeeld', [AdminMailController::class, 'preview'])->name('preview');
+        Route::post('/herstellen', [AdminMailController::class, 'reset'])->name('reset');
+    });
 });

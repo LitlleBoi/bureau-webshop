@@ -28,6 +28,7 @@
                     @if(auth()->user()?->isAdmin())
                         <a href="{{ route('admin.products.index') }}" class="nav-link {{ request()->routeIs('admin.products.*') ? 'active' : '' }}" style="color: #fff;">Producten</a>
                         <a href="{{ route('admin.codes.index') }}" class="nav-link {{ request()->routeIs('admin.codes.*') ? 'active' : '' }}" style="color: #fff;">Codes & Claims</a>
+                        <a href="{{ route('admin.mails.index') }}" class="nav-link {{ request()->routeIs('admin.mails.*') ? 'active' : '' }}" style="color: #fff;">Mails</a>
                     @endif
                 </nav>
 
