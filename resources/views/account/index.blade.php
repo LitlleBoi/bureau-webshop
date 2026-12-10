@@ -20,7 +20,7 @@
         <div>
             <!-- Persoonlijke Gegevens Formulier -->
             <div style="background-color: var(--color-card); border: 1px solid var(--color-border); padding: 2rem; box-shadow: var(--shadow-card); margin-bottom: 3rem;">
-                <h2 style="font-size: 1.5rem; margin-bottom: 1.5rem;">Bezorg- & Contactgegevens</h2>
+                <h2 style="font-size: 1.5rem; margin-bottom: 1.5rem;">Contactgegevens</h2>
                 
                 <form action="{{ route('account.update') }}" method="POST">
                     @csrf
@@ -35,11 +35,6 @@
                             <label class="form-label">E-mailadres (Vast)</label>
                             <input type="email" value="{{ $user->email }}" disabled class="form-control" style="background-color: #eee; cursor: not-allowed; opacity: 0.8;">
                         </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="address" class="form-label">Bezorgadres (voor verzending van merchandise)</label>
-                        <input type="text" id="address" name="address" value="{{ old('address', $user->address) }}" placeholder="Straatnaam, huisnummer, postcode, plaats" class="form-control">
                     </div>
 
                     <div class="form-group">

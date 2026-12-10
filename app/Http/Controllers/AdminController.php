@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Code;
 use App\Models\User;
 use App\Models\Claim;
+use App\Mail\CodeAssigned;
 use App\Mail\OrderReadyForPickup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -293,7 +294,33 @@ class AdminController extends Controller
         ]);
 
         $suffix = $maxUses === 1 ? '1 product' : "{$maxUses} producten";
-        return back()->with('success', "Code {$codeStr} succesvol aangemaakt (geldig voor {$suffix})!");
+        $mail = $this->mailCodes($request->assigned_to, [$codeStr], $maxUses);
+
+        return back()->with([
+            'success' => "Code {$codeStr} succesvol aangemaakt (geldig voor {$suffix})!" . $mail['success'],
+            'error' => $mail['error'],
+        ]);
+    }
+
+    /**
+     * Mailt nieuwe codes naar de klant aan wie ze gekoppeld zijn.
+     * Vrij beschikbare codes (zonder klant) worden niet gemaild.
+     */
+    private function mailCodes($userId, array $codes, int $maxUses): array
+    {
+        $user = $userId ? User::find($userId) : null;
+        if (!$user) {
+            return ['success' => '', 'error' => null];
+        }
+
+        try {
+            Mail::to($user->email)->send(new CodeAssigned($user->name, $codes, $maxUses));
+        } catch (\Throwable $e) {
+            report($e);
+            return ['success' => '', 'error' => "De e-mail naar {$user->email} kon niet worden verstuurd. Controleer de mailinstellingen."];
+        }
+
+        return ['success' => " Er is een e-mail gestuurd naar {$user->email}.", 'error' => null];
     }
 
     public function storeBulkCodes(Request $request)
@@ -332,8 +359,11 @@ class AdminController extends Controller
             ? "1 nieuwe willekeurige code succesvol gegenereerd (geldig voor {$perCode})!"
             : "{$amount} nieuwe willekeurige codes succesvol in één keer gegenereerd (elk geldig voor {$perCode})!";
 
+        $mail = $this->mailCodes($assignedTo, $createdCodes, $maxUses);
+
         return back()->with([
-            'success' => $msg,
+            'success' => $msg . $mail['success'],
+            'error' => $mail['error'],
             'generated_codes' => $createdCodes,
         ]);
     }

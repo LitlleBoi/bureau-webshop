@@ -116,7 +116,7 @@
                             <label for="subject" class="form-label" style="display: block; font-weight: 600; margin-bottom: 0.35rem; font-size: 0.9rem;">Onderwerp *</label>
                             <select id="subject" name="subject" class="form-control" required style="cursor: pointer;">
                                 <option value="Vouchercode opvragen / kwijt">Vouchercode opvragen / kwijt</option>
-                                <option value="Vraag over bestelling & bezorging">Vraag over bestelling & bezorging</option>
+                                <option value="Vraag over bestelling & ophalen">Vraag over bestelling & ophalen</option>
                                 <option value="Vraag over een product">Vraag over een product</option>
                                 <option value="Probleem met mijn account">Probleem met mijn account</option>
                                 <option value="Algemene vraag aan HR" selected>Algemene vraag aan HR</option>

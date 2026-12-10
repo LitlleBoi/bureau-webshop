@@ -22,9 +22,9 @@
 
         <p style="font-size: 1.25rem; color: #444; margin-bottom: 2.5rem; line-height: 1.6;">
             @if($claims->count() > 1)
-                Gefeliciteerd! Je hebt {{ $claims->count() }} officiële merchandise items succesvol geclaimd. We gaan je bestelling klaarmaken voor verzending.
+                Gefeliciteerd! Je hebt {{ $claims->count() }} officiële merchandise items succesvol geclaimd. We maken je bestelling klaar. Je krijgt een e-mail zodra je deze kunt ophalen.
             @else
-                Gefeliciteerd! Je hebt jouw officiële merchandise item succesvol geclaimd. We gaan je bestelling klaarmaken voor verzending.
+                Gefeliciteerd! Je hebt jouw officiële merchandise item succesvol geclaimd. We maken je bestelling klaar. Je krijgt een e-mail zodra je deze kunt ophalen.
             @endif
         </p>
 
