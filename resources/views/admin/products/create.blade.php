@@ -44,7 +44,7 @@
             </div>
 
             <div class="form-group">
-                <label for="image" class="form-label">Afbeelding URL *</label>
+                <label for="image" class="form-label">Hoofdafbeelding URL *</label>
                 <input type="url" id="image" name="image" value="{{ old('image') }}" required class="form-control" placeholder="https://images.unsplash.com/...">
             </div>
 
@@ -59,6 +59,8 @@
                     <input type="text" id="sizes" name="sizes" value="{{ old('sizes') }}" class="form-control" placeholder="S, M, L, XL">
                 </div>
             </div>
+
+            @include('admin.products._color-images', ['colorImages' => []])
 
             <p style="font-size: 0.85rem; color: var(--color-muted);">
                 Na het opslaan vul je de voorraad per kleur en maat in.

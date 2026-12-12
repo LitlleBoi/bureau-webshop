@@ -36,7 +36,7 @@
                 @foreach($cartItems as $row)
                     @php $product = $row['product']; @endphp
                     <div class="cart-item-card" style="margin-bottom: 1rem;">
-                        <img src="{{ $product->image }}" alt="{{ $product->name_nl }}" style="width: 120px; height: 120px; object-fit: cover; border: 1px solid var(--color-border); flex-shrink: 0;">
+                        <img src="{{ $product->imageFor($row['item']['color'] ?? null) }}" alt="{{ $product->name_nl }}" style="width: 120px; height: 120px; object-fit: cover; border: 1px solid var(--color-border); flex-shrink: 0;">
 
                         <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
                             <div>

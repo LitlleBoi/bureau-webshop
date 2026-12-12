@@ -41,7 +41,7 @@
             @foreach($claims as $cl)
             <div style="display: flex; gap: 1.5rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--color-border-light);">
                 @if($cl->product)
-                    <img src="{{ $cl->product->image }}" alt="{{ $cl->product_name }}" style="width: 90px; height: 90px; object-fit: cover; border: 1px solid var(--color-border); flex-shrink: 0;">
+                    <img src="{{ $cl->product->imageFor($cl->color) }}" alt="{{ $cl->product_name }}" style="width: 90px; height: 90px; object-fit: cover; border: 1px solid var(--color-border); flex-shrink: 0;">
                 @endif
                 <div>
                     <span class="product-card-category">Geclaimd Item</span>

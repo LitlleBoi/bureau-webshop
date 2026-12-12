@@ -44,7 +44,7 @@
             </div>
 
             <div class="form-group">
-                <label for="image" class="form-label">Afbeelding URL *</label>
+                <label for="image" class="form-label">Hoofdafbeelding URL *</label>
                 <input type="url" id="image" name="image" value="{{ old('image', $product->image) }}" required class="form-control">
                 <div style="margin-top: 1rem; display: flex; align-items: center; gap: 1rem;">
                     <img src="{{ $product->image }}" alt="Preview" style="width: 80px; height: 80px; object-fit: cover; border: 1px solid var(--color-border);">
@@ -63,6 +63,8 @@
                     <input type="text" id="sizes" name="sizes" value="{{ old('sizes', is_array($product->sizes) ? implode(', ', $product->sizes) : $product->sizes) }}" class="form-control">
                 </div>
             </div>
+
+            @include('admin.products._color-images', ['colorImages' => $product->color_images ?? []])
 
             <div class="form-group">
                 <label class="form-label">Voorraad</label>

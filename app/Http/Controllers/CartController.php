@@ -61,9 +61,14 @@ class CartController extends Controller
             'size' => ['nullable', 'string'],
         ]);
 
+        // Bij een AJAX-verzoek (pop-up op de productpagina) een JSON-fout teruggeven
+        $fail = fn (string $message) => $request->expectsJson()
+            ? response()->json(['message' => $message], 422)
+            : back()->with('error', $message);
+
         $items = self::items();
         if (count($items) >= self::MAX_ITEMS) {
-            return back()->with('error', 'Je winkelwagen zit vol.');
+            return $fail('Je winkelwagen zit vol.');
         }
 
         $product = Product::find($validated['product_id']);
@@ -72,10 +77,10 @@ class CartController extends Controller
         // Voorraad geldt per kleur + maat
         $variant = $product->variantFor($validated['color'], $size);
         if (!$variant) {
-            return back()->with('error', 'Kies een geldige kleur' . (!empty($product->sizes) ? ' en maat' : '') . '.');
+            return $fail('Kies een geldige kleur' . (!empty($product->sizes) ? ' en maat' : '') . '.');
         }
         if ($variant->stock <= 0) {
-            return back()->with('error', "{$product->name_nl} ({$variant->label()}) is helaas uitverkocht.");
+            return $fail("{$product->name_nl} ({$variant->label()}) is helaas uitverkocht.");
         }
 
         // Niet meer van deze kleur/maat in de winkelwagen dan er op voorraad is
@@ -83,7 +88,7 @@ class CartController extends Controller
             && ($i['color'] ?? null) === $variant->color
             && (($i['size'] ?? '') === '' ? null : $i['size']) === $variant->size));
         if ($inCart >= $variant->stock) {
-            return back()->with('error', "Er zijn nog maar {$variant->stock} stuks van {$product->name_nl} ({$variant->label()}) op voorraad.");
+            return $fail("Er zijn nog maar {$variant->stock} stuks van {$product->name_nl} ({$variant->label()}) op voorraad.");
         }
 
         $items[] = [
@@ -94,6 +99,18 @@ class CartController extends Controller
         session()->put('cart_items', $items);
 
         $msg = ($product->name_nl ?? 'Product') . ' is toegevoegd aan je winkelwagen! (' . count($items) . ' ' . (count($items) === 1 ? 'item' : 'items') . ')';
+
+        // Vanaf de productpagina (pop-up): JSON teruggeven, de pop-up regelt de rest
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $msg,
+                'product' => $product->name_nl,
+                'variant' => $variant->label(),
+                'image' => $product->imageFor($variant->color),
+                'count' => count($items),
+                'cart_url' => route('cart.index'),
+            ]);
+        }
 
         // Vanuit het productoverzicht: op dezelfde pagina blijven
         if ($request->boolean('stay')) {

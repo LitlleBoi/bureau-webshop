@@ -67,7 +67,7 @@
                         @foreach($claims as $c)
                             <div style="border: 1px solid var(--color-border); background-color: #fff; padding: 1.25rem; display: flex; gap: 1.5rem; align-items: center; box-shadow: var(--shadow-card);">
                                 @if($c->product)
-                                    <img src="{{ $c->product->image }}" alt="{{ $c->product_name }}" style="width: 80px; height: 80px; object-fit: cover; border: 1px solid var(--color-border); flex-shrink: 0;">
+                                    <img src="{{ $c->product->imageFor($c->color) }}" alt="{{ $c->product_name }}" style="width: 80px; height: 80px; object-fit: cover; border: 1px solid var(--color-border); flex-shrink: 0;">
                                 @endif
                                 <div style="flex: 1;">
                                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.25rem;">

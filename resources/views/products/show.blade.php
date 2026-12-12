@@ -17,7 +17,10 @@
         <!-- Gallery / Image -->
         <div class="detail-gallery">
             <div style="position: relative; width: 100%; padding-top: 100%; overflow: hidden;">
-                <img src="{{ $product->image }}" alt="{{ $product->name_nl }}" style="position: absolute; top:0; left:0; width:100%; height:100%; object-fit: cover;">
+                @php $startColor = $product->isClaimable() ? $product->firstAvailableVariant()->color : null; @endphp
+                <img id="productImage" src="{{ $product->imageFor($startColor) }}" alt="{{ $product->name_nl }}"
+                     data-images='@json((object) $product->colorImageMap())'
+                     style="position: absolute; top:0; left:0; width:100%; height:100%; object-fit: cover; transition: opacity 0.2s ease;">
                 @if($product->tag)
                     <span class="product-card-tag" style="top: 1rem; left: 1rem; font-size: 0.9rem; padding: 0.3rem 0.75rem;">
                         {{ $product->tag }}
@@ -104,6 +107,112 @@
                     </div>
                 </form>
 
+                <!-- Pop-up na toevoegen aan winkelmand -->
+                <div id="cartModal" class="cart-modal" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle" hidden>
+                    <div class="cart-modal-backdrop" data-close></div>
+                    <div class="cart-modal-panel">
+                        <button type="button" class="cart-modal-close" data-close aria-label="Sluiten">&times;</button>
+
+                        <div class="cart-modal-check">
+                            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </div>
+                        <p class="cart-modal-label">Toegevoegd aan je winkelmand</p>
+                        <h3 id="cartModalTitle" class="cart-modal-title">Gelukt!</h3>
+
+                        <div class="cart-modal-product">
+                            <img id="cartModalImg" src="{{ $product->imageFor($first->color) }}" alt="">
+                            <div>
+                                <strong id="cartModalName">{{ $product->name_nl }}</strong>
+                                <span id="cartModalVariant"></span>
+                            </div>
+                        </div>
+                        <p id="cartModalCount" class="cart-modal-count"></p>
+
+                        <div class="cart-modal-actions">
+                            <button type="button" class="btn btn-outline" data-close>← Verder winkelen</button>
+                            <a href="{{ route('cart.index') }}" class="btn btn-brand">Naar winkelmand →</a>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                // Toevoegen via fetch en daarna de pop-up tonen (zonder JS werkt het formulier gewoon zoals voorheen)
+                document.addEventListener('DOMContentLoaded', () => {
+                    const form = document.getElementById('addToCartForm');
+                    const btn = document.getElementById('addToCartBtn');
+                    const modal = document.getElementById('cartModal');
+                    const info = document.getElementById('variantStock');
+                    const btnLabel = btn.innerHTML;
+
+                    function openModal(data) {
+                        document.getElementById('cartModalName').textContent = data.product;
+                        document.getElementById('cartModalVariant').textContent = data.variant || '';
+                        if (data.image) document.getElementById('cartModalImg').src = data.image;
+                        document.getElementById('cartModalCount').textContent =
+                            'Je hebt nu ' + data.count + ' ' + (data.count === 1 ? 'item' : 'items') + ' in je winkelmand.';
+                        modal.hidden = false;
+                        requestAnimationFrame(() => modal.classList.add('is-open'));
+                        document.body.style.overflow = 'hidden';
+                        modal.querySelector('.btn-brand').focus();
+                    }
+
+                    function closeModal() {
+                        modal.classList.remove('is-open');
+                        document.body.style.overflow = '';
+                        setTimeout(() => { modal.hidden = true; }, 200);
+                        btn.focus();
+                    }
+
+                    function updateBadge(count) {
+                        const cartBtn = document.querySelector('.cart-btn');
+                        if (!cartBtn) return;
+                        let badge = cartBtn.querySelector('.cart-badge');
+                        if (!badge) {
+                            badge = document.createElement('span');
+                            badge.className = 'cart-badge';
+                            cartBtn.appendChild(badge);
+                        }
+                        badge.textContent = count;
+                    }
+
+                    modal.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeModal));
+                    document.addEventListener('keydown', e => {
+                        if (e.key === 'Escape' && !modal.hidden) closeModal();
+                    });
+
+                    form.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        if (btn.disabled) return;
+                        btn.disabled = true;
+                        btn.innerHTML = 'Bezig met toevoegen…';
+
+                        try {
+                            const res = await fetch(form.action, {
+                                method: 'POST',
+                                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                body: new FormData(form),
+                            });
+                            const data = await res.json().catch(() => ({}));
+
+                            if (!res.ok) {
+                                info.textContent = '✕ ' + (data.message || 'Er ging iets mis. Probeer het opnieuw.');
+                                info.style.color = '#C2361C';
+                                return;
+                            }
+
+                            updateBadge(data.count);
+                            openModal(data);
+                        } catch (err) {
+                            // Netwerkfout: val terug op het gewone formulier
+                            form.submit();
+                        } finally {
+                            btn.disabled = false;
+                            btn.innerHTML = btnLabel;
+                        }
+                    });
+                });
+                </script>
+
                 <script>
                 // Voorraad per kleur/maat: toon hoeveel er zijn en blokkeer uitverkochte combinaties
                 document.addEventListener('DOMContentLoaded', () => {
@@ -143,6 +252,17 @@
 
                     document.querySelectorAll('.option-chip-color, .option-chip-size')
                         .forEach(chip => chip.addEventListener('click', () => setTimeout(update)));
+
+                    // Afbeelding wisselen naar de gekozen kleur
+                    const img = document.getElementById('productImage');
+                    const images = JSON.parse(img.dataset.images || '{}');
+                    Object.values(images).forEach(src => { new Image().src = src; }); // alvast laden
+                    document.querySelectorAll('.option-chip-color').forEach(chip => chip.addEventListener('click', () => {
+                        const src = images[chip.dataset.value];
+                        if (!src || img.getAttribute('src') === src) return;
+                        img.style.opacity = '0';
+                        setTimeout(() => { img.src = src; img.style.opacity = '1'; }, 150);
+                    }));
                     update();
                 });
                 </script>
@@ -208,6 +328,128 @@
 .option-chip-color.is-soldout, .option-chip-size.is-soldout {
     text-decoration: line-through;
     opacity: 0.45;
+}
+
+/* ─── Pop-up winkelmand ─── */
+.cart-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+.cart-modal[hidden] { display: none; }
+.cart-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(17, 17, 17, 0.55);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.cart-modal-panel {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    background: var(--color-card);
+    border-top: 6px solid var(--color-yellow);
+    box-shadow: 0 30px 60px -20px rgba(17, 17, 17, 0.45);
+    padding: 2.25rem 2rem 2rem;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.cart-modal.is-open .cart-modal-backdrop { opacity: 1; }
+.cart-modal.is-open .cart-modal-panel { opacity: 1; transform: none; }
+
+.cart-modal-close {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.9rem;
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    line-height: 1;
+    color: var(--color-muted);
+    cursor: pointer;
+}
+.cart-modal-close:hover { color: var(--color-ink); }
+
+.cart-modal-check {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 1rem;
+    border-radius: 50%;
+    background: var(--color-yellow);
+    color: var(--color-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.cart-modal.is-open .cart-modal-check { animation: cartModalPop 0.35s ease 0.1s both; }
+@keyframes cartModalPop {
+    0% { transform: scale(0.4); }
+    70% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+
+.cart-modal-label {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-orange);
+}
+.cart-modal-title {
+    font-size: 2rem;
+    margin: 0.25rem 0 1.5rem;
+}
+.cart-modal-product {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    text-align: left;
+    background: var(--color-cream);
+    border: 1px solid var(--color-border);
+    padding: 0.75rem;
+}
+.cart-modal-product img {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+.cart-modal-product strong {
+    display: block;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 0.95rem;
+    line-height: 1.2;
+}
+.cart-modal-product span {
+    font-size: 0.9rem;
+    color: var(--color-muted);
+}
+.cart-modal-count {
+    margin: 1rem 0 1.5rem;
+    font-size: 0.95rem;
+    color: var(--color-muted);
+}
+.cart-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+.cart-modal-actions .btn { padding: 0.95rem 0.75rem; font-size: 0.8rem; }
+@media (max-width: 520px) {
+    .cart-modal-actions { grid-template-columns: 1fr; }
+    .cart-modal-actions .btn-brand { order: -1; }
 }
 </style>
 @endsection

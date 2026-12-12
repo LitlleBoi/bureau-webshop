@@ -16,6 +16,7 @@ class Product extends Model
         'category',
         'description',
         'image',
+        'color_images',
         'colors',
         'sizes',
         'tag',
@@ -24,10 +25,27 @@ class Product extends Model
     protected $casts = [
         'colors' => 'array',
         'sizes' => 'array',
+        'color_images' => 'array',
     ];
 
     /** Varianten (kleur/maat) altijd meeladen: nodig om voorraad te tonen. */
     protected $with = ['variants'];
+
+    /** Afbeelding voor een kleur; valt terug op de hoofdafbeelding als die kleur geen eigen afbeelding heeft. */
+    public function imageFor(?string $color): string
+    {
+        return ($color !== null ? ($this->color_images[$color] ?? null) : null) ?: $this->image;
+    }
+
+    /** Afbeelding per kleur (alle kleuren, met de hoofdafbeelding als terugval), voor de productpagina. */
+    public function colorImageMap(): array
+    {
+        $map = [];
+        foreach ($this->colors ?? [] as $color) {
+            $map[$color] = $this->imageFor($color);
+        }
+        return $map;
+    }
 
     public function variants(): HasMany
     {

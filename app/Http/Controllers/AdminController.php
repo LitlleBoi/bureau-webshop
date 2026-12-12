@@ -116,6 +116,20 @@ class AdminController extends Controller
         return back()->with('success', "Bestelling van {$first->user_name} staat op \"{$label}\".");
     }
 
+    /** Alleen ingevulde afbeeldingen van kleuren die nog in de kleurenlijst staan bewaren. */
+    private function colorImages(Request $request, array $colors): ?array
+    {
+        $input = (array) $request->input('color_images', []);
+        $images = [];
+        foreach ($colors as $color) {
+            $url = trim((string) ($input[$color] ?? ''));
+            if ($url !== '') {
+                $images[$color] = $url;
+            }
+        }
+        return $images ?: null;
+    }
+
     public function products()
     {
         $products = Product::latest()->paginate(15);
@@ -137,6 +151,10 @@ class AdminController extends Controller
             'colors' => 'required|string',
             'sizes' => 'nullable|string',
             'tag' => 'nullable|string|max:50',
+            'color_images' => 'nullable|array',
+            'color_images.*' => 'nullable|url|max:255',
+        ], [
+            'color_images.*.url' => 'De afbeelding per kleur moet een geldige URL zijn.',
         ]);
 
         $colorsArray = array_values(array_filter(array_map('trim', explode(',', $validated['colors']))));
@@ -150,6 +168,7 @@ class AdminController extends Controller
             'category' => $validated['category'],
             'description' => $validated['description'],
             'image' => $validated['image'],
+            'color_images' => $this->colorImages($request, $colorsArray),
             'colors' => $colorsArray,
             'sizes' => $sizesArray,
             'tag' => $validated['tag'] ?? null,
@@ -179,6 +198,10 @@ class AdminController extends Controller
             'colors' => 'required|string',
             'sizes' => 'nullable|string',
             'tag' => 'nullable|string|max:50',
+            'color_images' => 'nullable|array',
+            'color_images.*' => 'nullable|url|max:255',
+        ], [
+            'color_images.*.url' => 'De afbeelding per kleur moet een geldige URL zijn.',
         ]);
 
         $colorsArray = array_values(array_filter(array_map('trim', explode(',', $validated['colors']))));
@@ -192,6 +215,7 @@ class AdminController extends Controller
             'category' => $validated['category'],
             'description' => $validated['description'],
             'image' => $validated['image'],
+            'color_images' => $this->colorImages($request, $colorsArray),
             'colors' => $colorsArray,
             'sizes' => $sizesArray,
             'tag' => $validated['tag'] ?? null,
