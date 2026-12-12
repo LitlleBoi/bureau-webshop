@@ -246,7 +246,11 @@
                         btn.style.cursor = n <= 0 ? 'not-allowed' : '';
                         info.textContent = n <= 0
                             ? '✕ Deze combinatie is uitverkocht. Kies een andere kleur' + (sizeInput ? ' of maat' : '') + '.'
-                            : (n <= 5 ? '⚠ Nog maar ' + n + ' op voorraad' : '✓ Op voorraad');
+                            : (n <= 5
+                                ? '⚠ Nog maar ' + n + ' op voorraad'
+                                    + (color && color !== 'Standaard' ? ' in ' + color.toLowerCase() : '')
+                                    + (size ? (color && color !== 'Standaard' ? ', maat ' : ' in maat ') + size : '') + '!'
+                                : '✓ Op voorraad');
                         info.style.color = n <= 0 ? '#C2361C' : (n <= 5 ? '#b45309' : '#17824A');
                     }
 

@@ -37,7 +37,12 @@ class ProductController extends Controller
             });
         }
 
-        $products = $query->latest()->get();
+        // Producten op voorraad eerst, daarna de uitverkochte; binnen elke groep de nieuwste eerst
+        $products = $query
+            ->withExists(['variants as in_stock' => fn ($q) => $q->where('stock', '>', 0)])
+            ->orderByDesc('in_stock')
+            ->latest()
+            ->get();
         $categories = Product::select('category')->distinct()->pluck('category');
         $selectedCategory = $request->get('category', 'Alle');
 
@@ -49,6 +54,8 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
         $relatedProducts = Product::where('category', $product->category)
             ->where('id', '!=', $product->id)
+            ->withExists(['variants as in_stock' => fn ($q) => $q->where('stock', '>', 0)])
+            ->orderByDesc('in_stock')
             ->take(3)
             ->get();
 
