@@ -12,7 +12,7 @@
     </div>
 
     <div style="background-color: var(--color-card); border: 1px solid var(--color-border); padding: 2.5rem; box-shadow: var(--shadow-card);">
-        <form action="{{ route('admin.products.store') }}" method="POST">
+        <form action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
 
             <div class="form-group">
@@ -43,10 +43,7 @@
                 <textarea id="description" name="description" rows="4" required class="form-control" placeholder="Geef een duidelijke omschrijving van de merchandise...">{{ old('description') }}</textarea>
             </div>
 
-            <div class="form-group">
-                <label for="image" class="form-label">Hoofdafbeelding URL *</label>
-                <input type="url" id="image" name="image" value="{{ old('image') }}" required class="form-control" placeholder="https://images.unsplash.com/...">
-            </div>
+            @include('admin.products._main-image', ['current' => null])
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;" class="cart-grid">
                 <div class="form-group">

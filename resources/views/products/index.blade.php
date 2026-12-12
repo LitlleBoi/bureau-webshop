@@ -55,7 +55,7 @@
                     @endif
 
                     <a href="{{ route('products.show', $p->id) }}" class="product-card-img-wrap">
-                        <img src="{{ $p->image }}" alt="{{ $p->name_nl }}" loading="lazy">
+                        <img src="{{ $p->imageUrlMain() }}" alt="{{ $p->name_nl }}" loading="lazy">
                     </a>
 
                     <div class="product-card-body">

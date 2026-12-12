@@ -31,10 +31,35 @@ class Product extends Model
     /** Varianten (kleur/maat) altijd meeladen: nodig om voorraad te tonen. */
     protected $with = ['variants'];
 
+    /** Map waarin geüploade productafbeeldingen komen (onder public/). */
+    public const UPLOAD_DIR = 'uploads/products';
+
+    /** Maakt van een opgeslagen afbeelding (externe URL of geüpload pad) een bruikbare URL. */
+    public static function imageUrl(?string $path): ?string
+    {
+        if ($path === null || $path === '') {
+            return null;
+        }
+        return preg_match('#^(https?:)?//#i', $path) ? $path : asset($path);
+    }
+
+    /** Is dit een door de admin geüploade afbeelding (en dus een bestand op deze server)? */
+    public static function isUpload(?string $path): bool
+    {
+        return $path !== null && str_starts_with($path, self::UPLOAD_DIR . '/');
+    }
+
+    /** URL van de hoofdafbeelding. */
+    public function imageUrlMain(): string
+    {
+        return (string) self::imageUrl($this->image);
+    }
+
     /** Afbeelding voor een kleur; valt terug op de hoofdafbeelding als die kleur geen eigen afbeelding heeft. */
     public function imageFor(?string $color): string
     {
-        return ($color !== null ? ($this->color_images[$color] ?? null) : null) ?: $this->image;
+        $path = ($color !== null ? ($this->color_images[$color] ?? null) : null) ?: $this->image;
+        return (string) self::imageUrl($path);
     }
 
     /** Afbeelding per kleur (alle kleuren, met de hoofdafbeelding als terugval), voor de productpagina. */

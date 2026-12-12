@@ -31,7 +31,7 @@
                 <tr>
                     <td>
                         <div style="display: flex; align-items: center; gap: 1rem;">
-                            <img src="{{ $p->image }}" alt="{{ $p->name_nl }}" style="width: 54px; height: 54px; object-fit: cover; border: 1px solid var(--color-border); flex-shrink: 0;">
+                            <img src="{{ $p->imageUrlMain() }}" alt="{{ $p->name_nl }}" style="width: 54px; height: 54px; object-fit: cover; border: 1px solid var(--color-border); flex-shrink: 0;">
                             <div>
                                 <strong style="font-size: 1.1rem; display: block;">{{ $p->name_nl }}</strong>
                                 @if($p->tag)

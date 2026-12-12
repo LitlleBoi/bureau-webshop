@@ -302,7 +302,7 @@
                 @foreach($relatedProducts as $rel)
                     <div class="product-card">
                         <a href="{{ route('products.show', $rel->id) }}" class="product-card-img-wrap">
-                            <img src="{{ $rel->image }}" alt="{{ $rel->name_nl }}">
+                            <img src="{{ $rel->imageUrlMain() }}" alt="{{ $rel->name_nl }}">
                         </a>
                         <div class="product-card-body">
                             <span class="product-card-category">{{ $rel->category }}</span>

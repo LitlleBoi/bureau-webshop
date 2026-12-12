@@ -116,18 +116,94 @@ class AdminController extends Controller
         return back()->with('success', "Bestelling van {$first->user_name} staat op \"{$label}\".");
     }
 
-    /** Alleen ingevulde afbeeldingen van kleuren die nog in de kleurenlijst staan bewaren. */
+    /** Validatie voor aanmaken en bewerken van een product. Een afbeelding is een URL of een upload. */
+    private function validateProduct(Request $request): array
+    {
+        // Externe URL, of een eerder geüploade afbeelding (pad onder uploads/products/)
+        $imageRef = function ($attribute, $value, $fail) {
+            if ($value !== null && $value !== '' && !Product::isUpload($value)
+                && !filter_var($value, FILTER_VALIDATE_URL)) {
+                $fail('Vul een geldige afbeeldings-URL in of upload een afbeelding.');
+            }
+        };
+        $file = 'nullable|file|mimes:jpg,jpeg,png,webp,gif|max:5120';
+
+        return $request->validate([
+            'name_nl' => 'required|string|max:255',
+            'category' => 'required|string|max:100',
+            'description' => 'required|string',
+            'image' => ['nullable', 'required_without:image_file', 'string', 'max:255', $imageRef],
+            'image_file' => $file,
+            'colors' => 'required|string',
+            'sizes' => 'nullable|string',
+            'tag' => 'nullable|string|max:50',
+            'color_images' => 'nullable|array',
+            'color_images.*' => ['nullable', 'string', 'max:255', $imageRef],
+            'color_image_files' => 'nullable|array',
+            'color_image_files.*' => $file,
+        ], [
+            'image.required_without' => 'Kies een hoofdafbeelding: upload een bestand of vul een URL in.',
+            'image_file.mimes' => 'De afbeelding moet een JPG, PNG, WEBP of GIF zijn.',
+            'image_file.max' => 'De afbeelding mag maximaal 5 MB zijn.',
+            'color_image_files.*.mimes' => 'Afbeeldingen per kleur moeten een JPG, PNG, WEBP of GIF zijn.',
+            'color_image_files.*.max' => 'Afbeeldingen per kleur mogen maximaal 5 MB zijn.',
+        ]);
+    }
+
+    /** Slaat een geüpload bestand op in public/uploads/products en geeft het pad terug. */
+    private function storeUpload(\Illuminate\Http\UploadedFile $file): string
+    {
+        $name = \Illuminate\Support\Str::random(24) . '.' . ($file->guessExtension() ?: 'jpg');
+        $file->move(public_path(Product::UPLOAD_DIR), $name);
+
+        return Product::UPLOAD_DIR . '/' . $name;
+    }
+
+    /** Hoofdafbeelding: een nieuwe upload gaat voor op de URL. */
+    private function mainImage(Request $request): string
+    {
+        return $request->hasFile('image_file')
+            ? $this->storeUpload($request->file('image_file'))
+            : trim($request->input('image'));
+    }
+
+    /** Afbeelding per kleur (upload gaat voor op URL); alleen kleuren die nog in de lijst staan. */
     private function colorImages(Request $request, array $colors): ?array
     {
         $input = (array) $request->input('color_images', []);
+        $files = (array) $request->file('color_image_files', []);
         $images = [];
         foreach ($colors as $color) {
+            if (($files[$color] ?? null) instanceof \Illuminate\Http\UploadedFile) {
+                $images[$color] = $this->storeUpload($files[$color]);
+                continue;
+            }
             $url = trim((string) ($input[$color] ?? ''));
             if ($url !== '') {
                 $images[$color] = $url;
             }
         }
         return $images ?: null;
+    }
+
+    /** Alle afbeeldingspaden van een product (hoofd + per kleur). */
+    private function productImagePaths(Product $product): array
+    {
+        return array_values(array_filter(array_merge([$product->image], array_values($product->color_images ?? []))));
+    }
+
+    /** Verwijdert geüploade bestanden die door geen enkel product meer gebruikt worden. */
+    private function deleteUnusedUploads(array $paths): void
+    {
+        foreach (array_unique($paths) as $path) {
+            if (!Product::isUpload($path)) {
+                continue;
+            }
+            $inUse = Product::all()->contains(fn ($p) => in_array($path, $this->productImagePaths($p), true));
+            if (!$inUse && is_file($full = public_path($path))) {
+                @unlink($full);
+            }
+        }
     }
 
     public function products()
@@ -143,19 +219,7 @@ class AdminController extends Controller
 
     public function storeProduct(Request $request)
     {
-        $validated = $request->validate([
-            'name_nl' => 'required|string|max:255',
-            'category' => 'required|string|max:100',
-            'description' => 'required|string',
-            'image' => 'required|url|max:255',
-            'colors' => 'required|string',
-            'sizes' => 'nullable|string',
-            'tag' => 'nullable|string|max:50',
-            'color_images' => 'nullable|array',
-            'color_images.*' => 'nullable|url|max:255',
-        ], [
-            'color_images.*.url' => 'De afbeelding per kleur moet een geldige URL zijn.',
-        ]);
+        $validated = $this->validateProduct($request);
 
         $colorsArray = array_values(array_filter(array_map('trim', explode(',', $validated['colors']))));
         $sizesArray = !empty($validated['sizes'])
@@ -167,7 +231,7 @@ class AdminController extends Controller
             'name_nl' => $validated['name_nl'],
             'category' => $validated['category'],
             'description' => $validated['description'],
-            'image' => $validated['image'],
+            'image' => $this->mainImage($request),
             'color_images' => $this->colorImages($request, $colorsArray),
             'colors' => $colorsArray,
             'sizes' => $sizesArray,
@@ -190,19 +254,8 @@ class AdminController extends Controller
     {
         $product = Product::findOrFail($id);
 
-        $validated = $request->validate([
-            'name_nl' => 'required|string|max:255',
-            'category' => 'required|string|max:100',
-            'description' => 'required|string',
-            'image' => 'required|url|max:255',
-            'colors' => 'required|string',
-            'sizes' => 'nullable|string',
-            'tag' => 'nullable|string|max:50',
-            'color_images' => 'nullable|array',
-            'color_images.*' => 'nullable|url|max:255',
-        ], [
-            'color_images.*.url' => 'De afbeelding per kleur moet een geldige URL zijn.',
-        ]);
+        $validated = $this->validateProduct($request);
+        $oldImages = $this->productImagePaths($product);
 
         $colorsArray = array_values(array_filter(array_map('trim', explode(',', $validated['colors']))));
         $sizesArray = !empty($validated['sizes'])
@@ -214,7 +267,7 @@ class AdminController extends Controller
             'name_nl' => $validated['name_nl'],
             'category' => $validated['category'],
             'description' => $validated['description'],
-            'image' => $validated['image'],
+            'image' => $this->mainImage($request),
             'color_images' => $this->colorImages($request, $colorsArray),
             'colors' => $colorsArray,
             'sizes' => $sizesArray,
@@ -222,6 +275,9 @@ class AdminController extends Controller
         ]);
         // Nieuwe kleuren/maten krijgen voorraad 0, verwijderde kleuren/maten verdwijnen
         $product->syncVariants();
+
+        // Geüploade afbeeldingen die niet meer gebruikt worden opruimen
+        $this->deleteUnusedUploads(array_diff($oldImages, $this->productImagePaths($product->fresh())));
 
         return redirect()->route('admin.products.index')->with('success', 'Product succesvol bijgewerkt!');
     }
@@ -263,7 +319,9 @@ class AdminController extends Controller
     public function deleteProduct($id)
     {
         $product = Product::findOrFail($id);
+        $images = $this->productImagePaths($product);
         $product->delete();
+        $this->deleteUnusedUploads($images);
 
         return redirect()->route('admin.products.index')->with('success', 'Product verwijderd.');
     }

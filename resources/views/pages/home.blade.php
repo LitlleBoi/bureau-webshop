@@ -41,14 +41,14 @@
                 <span class="hero-circle" style="width: 220px; height: 220px; left: 18%; bottom: -70px;"></span>
 
                 @if($heroProducts->get(0))
-                    <div class="hero-tile hero-tile-a"><img src="{{ $heroProducts[0]->image }}" alt=""></div>
+                    <div class="hero-tile hero-tile-a"><img src="{{ $heroProducts[0]->imageUrlMain() }}" alt=""></div>
                 @endif
                 @if($heroProducts->get(1))
-                    <div class="hero-tile hero-tile-b"><img src="{{ $heroProducts[1]->image }}" alt=""></div>
+                    <div class="hero-tile hero-tile-b"><img src="{{ $heroProducts[1]->imageUrlMain() }}" alt=""></div>
                     <span class="hero-dot" style="right: 26%; top: 38%;"></span>
                 @endif
                 @if($heroProducts->get(2))
-                    <div class="hero-tile hero-tile-c"><img src="{{ $heroProducts[2]->image }}" alt=""></div>
+                    <div class="hero-tile hero-tile-c"><img src="{{ $heroProducts[2]->imageUrlMain() }}" alt=""></div>
                     <span class="hero-dot" style="left: 32%; bottom: 28%;"></span>
                 @endif
 
@@ -112,7 +112,7 @@
                         <span class="product-card-tag">{{ $p->tag }}</span>
                     @endif
                     <a href="{{ route('products.show', $p->id) }}" class="product-card-img-wrap">
-                        <img src="{{ $p->image }}" alt="{{ $p->name_nl }}" loading="lazy">
+                        <img src="{{ $p->imageUrlMain() }}" alt="{{ $p->name_nl }}" loading="lazy">
                     </a>
                     <div class="product-card-body">
                         <span class="product-card-category">{{ $p->category }}</span>
