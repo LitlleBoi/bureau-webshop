@@ -112,11 +112,6 @@ class CartController extends Controller
             ]);
         }
 
-        // Vanuit het productoverzicht: op dezelfde pagina blijven
-        if ($request->boolean('stay')) {
-            return back()->with('success', $msg);
-        }
-
         return redirect()->route('cart.index')->with('success', $msg);
     }
 

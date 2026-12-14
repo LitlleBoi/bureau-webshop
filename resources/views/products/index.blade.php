@@ -74,19 +74,7 @@
 
                         <div class="product-card-footer">
                             <div class="product-card-actions" style="display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0.5rem; width: 100%;">
-                                @if($p->isClaimable())
-                                    <form action="{{ route('cart.add') }}" method="POST" style="flex: 1 1 0; min-width: 0; margin: 0; display: flex;">
-                                        @csrf
-                                        <input type="hidden" name="product_id" value="{{ $p->id }}">
-                                        @php $first = $p->firstAvailableVariant(); @endphp
-                                        <input type="hidden" name="color" value="{{ $first->color }}">
-                                        @if($first->size !== null)
-                                            <input type="hidden" name="size" value="{{ $first->size }}">
-                                        @endif
-                                        <input type="hidden" name="stay" value="1">
-                                        <button type="submit" class="btn btn-brand btn-sm" title="In winkelwagen" style="width: 100%;">+ Winkelwagen</button>
-                                    </form>
-                                @endif
+                                {{-- Geen directe "in winkelwagen": eerst kleur en/of maat kiezen op de productpagina --}}
                                 <a href="{{ route('products.show', $p->id) }}" class="btn btn-dark btn-sm" style="flex: 1 1 0; min-width: 0;">Bekijk item →</a>
                             </div>
                         </div>
