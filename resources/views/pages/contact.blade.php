@@ -19,7 +19,7 @@
                         Nederland
                     </p>
                     <p style="font-size: 0.95rem; line-height: 1.7; color: rgba(255,255,255,0.8); margin-top: 1rem;">
-                        ✉ <a href="mailto:hr@hetbureau.nl?subject=[Het%20BUREAU]%20Vraag%20aan%20HR" style="color: var(--color-brand); text-decoration: underline;">hr@hetbureau.nl</a><br>
+                        ✉ <a href="mailto:{{ config('admin.contact_email') }}?subject=[Het%20BUREAU]%20Vraag%20aan%20HR" style="color: var(--color-brand); text-decoration: underline;">{{ config('admin.contact_email') }}</a><br>
                         ☎ +31 (0)30 280 7070
                     </p>
                 </div>
