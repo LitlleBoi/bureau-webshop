@@ -1198,3 +1198,33 @@ h3, h4 {
   padding: 0 0.25rem;
   color: var(--color-muted);
 }
+
+/* ─── Wachtwoord tonen (oogje) ─── */
+.password-field {
+  position: relative;
+}
+
+.password-field .form-control {
+  padding-right: 3rem;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem;
+  border: none;
+  background: none;
+  color: var(--color-ink);
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  opacity: 1;
+}
