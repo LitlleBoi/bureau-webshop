@@ -10,12 +10,12 @@
         </a>
         <h1 style="font-size: clamp(2rem, 4vw, 3rem); margin-top: 0.5rem;">MAIL BEKIJKEN</h1>
         <p style="color: var(--color-muted);">
-            Bestelling <strong>{{ $orderRef }}</strong>, aan <strong>{{ $first->user_name }}</strong> ({{ $first->user_email }}).
+            Bestelling <strong>{{ $orderRef }}</strong>, aan <strong>{{ $first->user_name }}</strong> (<span class="admin-email">{{ $first->user_email }}</span>).
             De status verandert pas naar <strong>"{{ \App\Models\Claim::labelFor($status) }}"</strong> als je de mail verstuurt. Je aanpassing geldt alleen voor deze mail.
         </p>
     </div>
 
-    <div style="background-color: var(--color-card); border: 1px solid var(--color-border); padding: 2.5rem; box-shadow: var(--shadow-card);">
+    <div class="admin-card" style="background-color: var(--color-card); border: 1px solid var(--color-border); padding: 2.5rem; box-shadow: var(--shadow-card);">
         <form id="orderMailForm" action="{{ route('admin.orders.status', $orderRef) }}" method="POST">
             @csrf
             <input type="hidden" name="status" value="{{ $status }}">

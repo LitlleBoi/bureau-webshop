@@ -1372,3 +1372,97 @@ h3, h4 {
 .customer-search-note {
   color: var(--color-muted);
 }
+
+/* Beheer op een telefoon (ook gekanteld): de admin kan alleen codes aanmaken.
+   Bewerkers hebben geen .admin-limited en houden hun bestellingen. */
+.mobile-notice {
+  display: none;
+}
+@media (max-width: 768px), (max-height: 500px) and (pointer: coarse) {
+  .admin-limited .desktop-only {
+    display: none !important;
+  }
+  .admin-limited .cart-grid {
+    grid-template-columns: 1fr !important; /* formulier over de hele breedte */
+  }
+  .admin-limited .mobile-notice {
+    display: block;
+    padding: 2rem 0;
+    text-align: center;
+  }
+}
+@media (max-width: 768px) {
+  /* Uitloggen moet ook op een telefoon kunnen */
+  .admin-header .nav-actions form .btn {
+    display: inline-flex;
+  }
+}
+
+/* ─── Beheer responsive ─── */
+.admin-email {
+  overflow-wrap: anywhere;
+}
+.admin-body .data-table .badge-status {
+  white-space: nowrap;
+}
+.codes-grid > * {
+  min-width: 0; /* brede tabel scrollt in zijn eigen vak, niet de hele pagina */
+}
+@media (max-width: 1200px) {
+  .codes-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+@media (max-width: 1080px) {
+  /* Elke tabelrij wordt een kaart, zodat alle knoppen zonder opzij scrollen te zien zijn */
+  .data-cards,
+  .data-cards tbody {
+    display: block;
+  }
+  .data-cards thead {
+    display: none;
+  }
+  .data-cards tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem 1.5rem;
+    padding: 1.25rem;
+    border-bottom: 2px solid var(--color-border);
+  }
+  .data-cards td {
+    display: block;
+    min-width: 0 !important;
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+  }
+  .data-cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .data-cards td[data-label="Acties"] > div {
+    flex-wrap: wrap;
+    justify-content: flex-start !important;
+  }
+}
+@media (max-width: 768px) {
+  .admin-body h1 {
+    font-size: clamp(1.25rem, 7vw, 2.5rem) !important;
+    overflow-wrap: anywhere;
+  }
+  .admin-body .main-content {
+    padding-top: 1rem !important;
+  }
+  .admin-card {
+    padding: 1.25rem !important;
+  }
+  .admin-body select.form-control {
+    font-size: 16px !important; /* kleiner laat een iPhone inzoomen */
+  }
+}

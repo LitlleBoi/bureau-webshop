@@ -105,7 +105,7 @@
                 Geen bestellingen gevonden.
             </p>
         @else
-            <table class="data-table">
+            <table class="data-table data-cards">
                 <thead>
                     <tr>
                         <th>Bestelling-ID</th>
@@ -122,16 +122,16 @@
                             $status = $first->status;
                         @endphp
                         <tr>
-                            <td>
+                            <td data-label="Bestelling-ID">
                                 <strong style="font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.05em;">{{ $ref }}</strong><br>
                                 <span style="font-size: 0.8rem; color: #666;">{{ $first->created_at->format('d-m-Y H:i') }}</span><br>
                                 <span style="font-size: 0.8rem; color: #666;">Code: {{ $first->code_value }}</span>
                             </td>
-                            <td>
+                            <td data-label="Klant">
                                 <strong>{{ $first->user_name }}</strong><br>
-                                <span style="font-size: 0.8rem; color: #666;">{{ $first->user_email }}</span>
+                                <span class="admin-email" style="font-size: 0.8rem; color: #666;">{{ $first->user_email }}</span>
                             </td>
-                            <td>
+                            <td data-label="Producten">
                                 @foreach($items as $c)
                                     <div style="margin-bottom: 0.35rem;">
                                         <strong>{{ $c->product_name }}</strong><br>
@@ -139,12 +139,12 @@
                                     </div>
                                 @endforeach
                             </td>
-                            <td>
+                            <td data-label="Status">
                                 <span class="badge-status" style="font-size: 0.75rem; {{ $statusStyles[$status] ?? $statusStyles['claimed'] }}">
                                     {{ $first->statusLabel() }}
                                 </span>
                             </td>
-                            <td style="min-width: 220px;">
+                            <td data-label="Status aanpassen" style="min-width: 220px;">
                                 <form action="{{ route('admin.orders.status', $ref) }}" method="POST" style="display: flex; flex-direction: column; gap: 0.5rem;">
                                     @csrf
                                     <select name="status" class="form-control js-order-status" data-current="{{ $status }}" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">

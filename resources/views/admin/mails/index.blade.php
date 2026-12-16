@@ -7,7 +7,7 @@
 <p style="color: var(--color-muted); margin-bottom: 2rem;">Pas de teksten aan van de mails die klanten automatisch krijgen.</p>
 
 <div class="data-table-wrap">
-    <table class="data-table">
+    <table class="data-table data-cards">
         <thead>
             <tr>
                 <th>Mail</th>
@@ -19,13 +19,13 @@
         <tbody>
             @foreach($templates as $key => $template)
                 <tr>
-                    <td>
+                    <td data-label="Mail">
                         <strong style="font-size: 1.1rem; display: block;">{{ $template['label'] }}</strong>
                         <span style="font-size: 0.85rem; color: #555;">{{ $template['when'] }}</span>
                     </td>
-                    <td>{{ $changed[$key]->subject ?? $template['subject'] }}</td>
-                    <td>{{ isset($changed[$key]) ? 'Aangepast op ' . $changed[$key]->updated_at->format('d-m-Y') : 'Standaard' }}</td>
-                    <td style="text-align: right;">
+                    <td data-label="Onderwerp">{{ $changed[$key]->subject ?? $template['subject'] }}</td>
+                    <td data-label="Tekst">{{ isset($changed[$key]) ? 'Aangepast op ' . $changed[$key]->updated_at->format('d-m-Y') : 'Standaard' }}</td>
+                    <td data-label="Actie" style="text-align: right;">
                         <a href="{{ route('admin.mails.edit', $key) }}" class="btn btn-outline btn-sm">Bewerken</a>
                     </td>
                 </tr>

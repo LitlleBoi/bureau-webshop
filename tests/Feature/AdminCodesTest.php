@@ -27,6 +27,18 @@ class AdminCodesTest extends TestCase
             ->assertDontSee('GEBRUIKT4');
     }
 
+    public function test_op_telefoon_is_alleen_codes_aanmaken_zichtbaar_voor_admin(): void
+    {
+        $this->get('/admin/codes')->assertOk()->assertSee('class="admin-body admin-limited"', false)->assertDontSee('class="mobile-notice"', false);
+        foreach (['/admin', '/admin/producten', '/admin/mails'] as $url) {
+            $this->get($url)->assertOk()->assertSee('class="mobile-notice"', false);
+        }
+
+        // Bewerkers houden hun bestellingen, ook op een telefoon
+        $this->actingAs(User::create(['name' => 'Bewerker', 'email' => 'b@example.com', 'password' => 'geheim123', 'role' => 'bewerker']));
+        $this->get('/admin')->assertOk()->assertDontSee('class="admin-body admin-limited"', false)->assertDontSee('location.replace', false);
+    }
+
     public function test_alle_codes_toont_beschikbare_bovenaan(): void
     {
         $this->get('/admin/codes?filter=all')->assertOk()

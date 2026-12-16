@@ -9,7 +9,7 @@
 </div>
 
 <!-- Stats -->
-<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+<div class="stats-grid desktop-only" style="grid-template-columns: repeat(3, 1fr);">
     <div class="stat-card" style="background-color: var(--color-ink); color: var(--color-cream);">
         <p class="stat-val" style="color: var(--color-brand);">{{ $totalCount }}</p>
         <p class="stat-label">Totaal Aangemaakt</p>
@@ -44,7 +44,7 @@
     </div>
 @endif
 
-<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2.5rem; margin-top: 2rem;" class="cart-grid">
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2.5rem; margin-top: 2rem;" class="cart-grid codes-grid">
     <!-- Linker Kolom: Nieuwe Codes Aanmaken (Bulk of Enkel) -->
     <div>
         <div style="background-color: var(--color-card); border: 1px solid var(--color-border); padding: 1.75rem; box-shadow: var(--shadow-card);">
@@ -166,12 +166,12 @@
         </div>
     </div>
 
-    <!-- Rechter Kolom: Overzicht & Filter Tabel -->
-    <div>
+    <!-- Rechter Kolom: Overzicht & Filter Tabel (niet op een telefoon) -->
+    <div class="desktop-only">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
             <h2 style="font-size: 1.5rem;">Alle Vouchercodes</h2>
 
-            <div style="display: flex; gap: 0.5rem;">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                 <a href="{{ route('admin.codes.index', ['filter' => 'all']) }}" 
                    class="btn btn-sm {{ $filter === 'all' ? 'btn-dark' : 'btn-outline' }}">
                     Alle ({{ $totalCount }})
@@ -188,7 +188,7 @@
         </div>
 
         <div class="data-table-wrap">
-            <table class="data-table">
+            <table class="data-table data-cards">
                 <thead>
                     <tr>
                         <th>Code</th>
@@ -200,7 +200,7 @@
                 <tbody>
                     @forelse($codes as $c)
                         <tr>
-                            <td>
+                            <td data-label="Code">
                                 <strong style="font-family: var(--font-display); font-size: 1.2rem; letter-spacing: 0.1em; color: var(--color-ink);">
                                     {{ $c->code }}
                                 </strong>
@@ -208,15 +208,15 @@
                                     {{ $c->uses_count }} / {{ $c->max_uses }} {{ $c->max_uses == 1 ? 'product' : 'producten' }} geclaimd
                                 </div>
                             </td>
-                            <td>
+                            <td data-label="Toewijzing">
                                 @if($c->assignedUser)
                                     <strong>{{ $c->assignedUser->name }}</strong><br>
-                                    <span style="font-size: 0.8rem; color: #666;">{{ $c->assignedUser->email }}</span>
+                                    <span class="admin-email" style="font-size: 0.8rem; color: #666;">{{ $c->assignedUser->email }}</span>
                                 @else
                                     <span style="color: var(--color-muted); font-size: 0.9rem;">Iedereen</span>
                                 @endif
                             </td>
-                            <td>
+                            <td data-label="Gebruiksstatus">
                                 @if($c->used)
                                     <span class="badge-status badge-soldout" style="font-size: 0.75rem;">Reeds Gebruikt</span>
                                 @elseif($c->uses_count > 0)
@@ -235,7 +235,7 @@
                                     </div>
                                 @endif
                             </td>
-                            <td style="text-align: right;">
+                            <td data-label="Actie" style="text-align: right;">
                                 @if(!$c->used && $c->uses_count == 0)
                                     <form action="{{ route('admin.codes.delete', $c->id) }}" method="POST" onsubmit="return confirm('Weet je zeker dat je code {{ $c->code }} wilt verwijderen?');">
                                         @csrf

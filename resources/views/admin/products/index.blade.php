@@ -15,7 +15,7 @@
 </div>
 
 <div class="data-table-wrap">
-    <table class="data-table">
+    <table class="data-table data-cards">
         <thead>
             <tr>
                 <th>Afbeelding & Naam</th>
@@ -29,7 +29,7 @@
         <tbody>
             @foreach($products as $p)
                 <tr>
-                    <td>
+                    <td data-label="Product">
                         <div style="display: flex; align-items: center; gap: 1rem;">
                             <img src="{{ $p->imageUrlMain() }}" alt="{{ $p->name_nl }}" style="width: 54px; height: 54px; object-fit: cover; border: 1px solid var(--color-border); flex-shrink: 0;">
                             <div>
@@ -42,12 +42,12 @@
                             </div>
                         </div>
                     </td>
-                    <td>
+                    <td data-label="Categorie">
                         <span style="font-family: var(--font-body); font-weight: 700; text-transform: uppercase; font-size: 0.9rem; color: var(--color-muted);">
                             {{ $p->category }}
                         </span>
                     </td>
-                    <td>
+                    <td data-label="Kleuren &amp; maten">
                         <div style="font-size: 0.85rem; color: #555;">
                             Kleur: {{ is_array($p->colors) ? implode(', ', $p->colors) : $p->colors }}<br>
                             @if(!empty($p->sizes))
@@ -55,7 +55,7 @@
                             @endif
                         </div>
                     </td>
-                    <td>
+                    <td data-label="Voorraad">
                         @php $leeg = $p->variants->where('stock', 0)->count(); @endphp
                         <strong style="font-size: 1.1rem; display: block;">{{ $p->totalStock() }} stuks</strong>
                         @if($leeg > 0 && $p->isClaimable())
@@ -63,12 +63,12 @@
                         @endif
                         <a href="{{ route('admin.products.stock.edit', $p->id) }}" class="btn btn-outline btn-sm" style="margin-top: 0.4rem;">Voorraad beheren</a>
                     </td>
-                    <td>
+                    <td data-label="Status">
                         <span class="badge-status {{ $p->isClaimable() ? 'badge-available' : 'badge-soldout' }}">
                             {{ $p->isClaimable() ? '✓ Beschikbaar' : '✕ Uitverkocht' }}
                         </span>
                     </td>
-                    <td style="text-align: right;">
+                    <td data-label="Acties" style="text-align: right;">
                         <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
                             <a href="{{ route('admin.products.edit', $p->id) }}" class="btn btn-outline btn-sm">
                                 Bewerken
