@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -73,6 +74,33 @@ class MailTemplate extends Model
 
         return self::where('key', $key)->first()?->only($fields)
             ?? array_intersect_key(self::TEMPLATES[$key], array_flip($fields));
+    }
+
+    /** Regels voor het bewerken van een mailtekst. */
+    public static function validator(array $data, string $key): \Illuminate\Validation\Validator
+    {
+        $allowed = array_keys(self::TEMPLATES[$key]['variables']);
+
+        // Een typefout zoals {nam} zou anders letterlijk in de mail komen
+        $knownVariables = function ($attribute, $value, $fail) use ($allowed) {
+            preg_match_all('/\{([^{}\s]+)\}/', (string) $value, $matches);
+            foreach (array_diff(array_unique($matches[1]), $allowed) as $unknown) {
+                $fail('{' . $unknown . '} bestaat niet. Je kunt gebruiken: {' . implode('}, {', $allowed) . '}.');
+            }
+        };
+
+        return Validator::make($data, [
+            'subject' => ['required', 'string', 'max:150', $knownVariables],
+            'body_top' => ['required', 'string', 'max:5000', $knownVariables],
+            'body_bottom' => ['required', 'string', 'max:5000', $knownVariables],
+        ], [
+            'subject.required' => 'Vul een onderwerp in.',
+            'subject.max' => 'Het onderwerp mag maximaal 150 tekens lang zijn.',
+            'body_top.required' => 'Vul de tekst bovenaan in.',
+            'body_bottom.required' => 'Vul de tekst onderaan in.',
+            'body_top.max' => 'De tekst bovenaan mag maximaal 5000 tekens lang zijn.',
+            'body_bottom.max' => 'De tekst onderaan mag maximaal 5000 tekens lang zijn.',
+        ]);
     }
 
     /**

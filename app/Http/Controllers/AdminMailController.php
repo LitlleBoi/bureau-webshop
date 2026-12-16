@@ -9,7 +9,6 @@ use App\Mail\Welcome;
 use App\Models\Claim;
 use App\Models\MailTemplate;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 /** Teksten van de automatische mails bewerken (niet toevoegen of verwijderen). */
 class AdminMailController extends Controller
@@ -33,7 +32,7 @@ class AdminMailController extends Controller
 
     public function update(Request $request, string $key)
     {
-        MailTemplate::updateOrCreate(['key' => $key], $this->validator($request, $key)->validate());
+        MailTemplate::updateOrCreate(['key' => $key], MailTemplate::validator($request->all(), $key)->validate());
 
         return redirect()->route('admin.mails.edit', $key)->with('success', 'Mail opgeslagen. Nieuwe mails gebruiken vanaf nu deze tekst.');
     }
@@ -49,7 +48,7 @@ class AdminMailController extends Controller
     /** Voorbeeld met verzonnen gegevens, zonder op te slaan of te versturen. */
     public function preview(Request $request, string $key)
     {
-        $validator = $this->validator($request, $key);
+        $validator = MailTemplate::validator($request->all(), $key);
         if ($validator->fails()) {
             return response('<p style="font-family: Arial; color: #991b1b;">' . implode('<br>', array_map('e', $validator->errors()->all())) . '</p>');
         }
@@ -69,31 +68,5 @@ class AdminMailController extends Controller
                 $texts,
             ),
         };
-    }
-
-    private function validator(Request $request, string $key)
-    {
-        $allowed = array_keys(MailTemplate::TEMPLATES[$key]['variables']);
-
-        // Een typefout zoals {nam} zou anders letterlijk in de mail komen
-        $knownVariables = function ($attribute, $value, $fail) use ($allowed) {
-            preg_match_all('/\{([^{}\s]+)\}/', (string) $value, $matches);
-            foreach (array_diff(array_unique($matches[1]), $allowed) as $unknown) {
-                $fail('{' . $unknown . '} bestaat niet. Je kunt gebruiken: {' . implode('}, {', $allowed) . '}.');
-            }
-        };
-
-        return Validator::make($request->all(), [
-            'subject' => ['required', 'string', 'max:150', $knownVariables],
-            'body_top' => ['required', 'string', 'max:5000', $knownVariables],
-            'body_bottom' => ['required', 'string', 'max:5000', $knownVariables],
-        ], [
-            'subject.required' => 'Vul een onderwerp in.',
-            'subject.max' => 'Het onderwerp mag maximaal 150 tekens lang zijn.',
-            'body_top.required' => 'Vul de tekst bovenaan in.',
-            'body_bottom.required' => 'Vul de tekst onderaan in.',
-            'body_top.max' => 'De tekst bovenaan mag maximaal 5000 tekens lang zijn.',
-            'body_bottom.max' => 'De tekst onderaan mag maximaal 5000 tekens lang zijn.',
-        ]);
     }
 }

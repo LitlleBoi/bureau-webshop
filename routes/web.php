@@ -57,6 +57,8 @@ Route::middleware('admin.ip')->prefix('admin')->name('admin.')->group(function (
 // Beheerders én bewerkers: bestellingen bekijken en status aanpassen
 Route::middleware(['admin.ip', 'staff'])->prefix('admin')->name('admin.')->group(function () {
     Route::post('/bestelling-status/{orderRef}', [AdminController::class, 'updateOrderStatus'])->name('orders.status');
+    Route::get('/bestelling-mail/{orderRef}', [AdminController::class, 'editOrderMail'])->name('orders.mail');
+    Route::post('/bestelling-mail/{orderRef}/voorbeeld', [AdminController::class, 'previewOrderMail'])->name('orders.mail.preview');
 });
 
 // Alleen beheerders
