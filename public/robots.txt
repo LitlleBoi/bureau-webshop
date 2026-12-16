@@ -1,2 +1,4 @@
+# Niet blokkeren met "Disallow: /": dan ziet Google de noindex niet
+# en kan de site alsnog in de zoekresultaten komen.
 User-agent: *
 Disallow:

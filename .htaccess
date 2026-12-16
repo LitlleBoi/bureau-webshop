@@ -1,0 +1,27 @@
+# Laat de site werken zonder /public in de URL (voor XAMPP).
+# Alleen bestanden uit public/ zijn bereikbaar; al het andere (.env, app/, ...) gaat naar Laravel.
+Options -MultiViews -Indexes
+DirectoryIndex index.php
+
+RewriteEngine On
+
+# Headers doorgeven aan PHP
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteCond %{HTTP:x-xsrf-token} .
+RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+# Al herschreven: niets meer doen
+RewriteRule ^index\.php$ - [L]
+
+# Bestaat het bestand in public/ (css, js, afbeeldingen)? Dan dat tonen
+RewriteCond %{REQUEST_URI}::$1 ^(.*?/)(.*)::\2$
+RewriteCond %{DOCUMENT_ROOT}%1public/$1 -f
+RewriteRule ^(.+)$ public/$1 [L]
+
+# Slash aan het einde weghalen
+RewriteCond %{REQUEST_URI} ^(/[^/].*)/$
+RewriteRule . %1 [L,R=301]
+
+# De rest afhandelen met Laravel
+RewriteRule ^ index.php [L]
