@@ -77,6 +77,18 @@ class MailTemplate extends Model
             'body_top' => "Beste {naam},\n\nGoed nieuws! Je bestelling is ingepakt en **ligt klaar om opgehaald te worden**.",
             'body_bottom' => "Neem deze e-mail of je medewerkerscode mee bij het ophalen.\n\nMet vriendelijke groet,\n**Het BUREAU**",
         ],
+        'order-picked-up' => [
+            'label' => 'Bestelling opgehaald',
+            'when' => 'De klant krijgt deze mail als je een bestelling op "Opgehaald" zet.',
+            'block' => 'het bestelling-ID en de producten',
+            'variables' => [
+                'naam' => 'Naam van de klant',
+                'bestelling_id' => 'Bestelling-ID, bijv. "B7K3QX9A2"',
+            ],
+            'subject' => 'Je bestelling is opgehaald — Het BUREAU',
+            'body_top' => "Beste {naam},\n\nJe bestelling is **opgehaald**. Bedankt en veel plezier ermee!",
+            'body_bottom' => "Heb je deze bestelling niet opgehaald of klopt er iets niet? Neem dan contact met ons op.\n\nMet vriendelijke groet,\n**Het BUREAU**",
+        ],
     ];
 
     /** De teksten van een mail: aangepast door de beheerder, anders de standaardtekst. */

@@ -7,6 +7,7 @@ use App\Models\Code;
 use App\Models\User;
 use App\Models\Claim;
 use App\Mail\CodeAssigned;
+use App\Mail\OrderPickedUp;
 use App\Mail\OrderReadyForPickup;
 use App\Models\MailTemplate;
 use Illuminate\Http\Request;
@@ -14,6 +15,12 @@ use Illuminate\Support\Facades\Mail;
 
 class AdminController extends Controller
 {
+    /** Statussen waarbij de klant een mail krijgt, met de bijbehorende mailtekst. */
+    public const STATUS_MAILS = [
+        'ready_for_pickup' => 'order-ready',
+        'picked_up' => 'order-picked-up',
+    ];
+
     public function dashboard()
     {
         // Bestellingen (claims gegroepeerd per bestelnummer), filterbaar op status
@@ -71,7 +78,8 @@ class AdminController extends Controller
     /**
      * Status van een hele bestelling aanpassen (admin + bewerker).
      * Bij "Klaar om op te halen" krijgt de klant een mail met de ophaallocatie.
-     * Met het vinkje "edit_mail" wordt die mail eerst getoond; de status verandert dan pas bij versturen.
+     * Bij "Opgehaald" krijgt de klant een bevestiging.
+     * Met het vinkje "edit_mail" wordt de mail eerst getoond; de status verandert dan pas bij versturen.
      */
     public function updateOrderStatus(Request $request, string $orderRef)
     {
@@ -89,22 +97,24 @@ class AdminController extends Controller
         }
 
         $newStatus = $validated['status'];
-        $wasReady = $this->isReady($claims);
-        $sendsMail = $newStatus === 'ready_for_pickup' && !$wasReady;
+        $template = self::STATUS_MAILS[$newStatus] ?? null;
+        $hadStatus = $this->allHaveStatus($claims, $newStatus);
+        $sendsMail = $template && !$hadStatus;
 
         if ($sendsMail && $request->boolean('edit_mail')) {
             return redirect()->route('admin.orders.mail', array_filter([
                 'orderRef' => $orderRef,
+                'status' => $newStatus,
                 'note' => $validated['note'] ?? null,
             ]));
         }
 
         // Verstuurd vanaf het bewerkscherm: alleen deze mail krijgt de aangepaste tekst
-        $fromEditor = $request->has('subject');
-        if ($fromEditor && $wasReady) {
-            return redirect()->route('admin.dashboard')->with('error', 'Deze bestelling stond al klaar. Er is geen nieuwe e-mail verstuurd.');
+        $fromEditor = $template && $request->has('subject');
+        if ($fromEditor && $hadStatus) {
+            return $this->alreadyHasStatus($newStatus);
         }
-        $texts = $fromEditor ? MailTemplate::validator($request->all(), 'order-ready')->validate() : null;
+        $texts = $fromEditor ? MailTemplate::validator($request->all(), $template)->validate() : null;
         $done = fn () => $fromEditor ? redirect()->route('admin.dashboard') : back();
 
         Claim::whereIn('id', $claims->pluck('id'))->update(['status' => $newStatus]);
@@ -114,7 +124,7 @@ class AdminController extends Controller
 
         if ($sendsMail) {
             try {
-                Mail::to($first->user_email)->send($this->readyMail($claims, $validated['note'] ?? null, $texts));
+                Mail::to($first->user_email)->send($this->statusMail($newStatus, $claims, $validated['note'] ?? null, $texts));
             } catch (\Throwable $e) {
                 report($e);
                 return $done()->with('error', "Status is aangepast naar \"{$label}\", maar de e-mail naar {$first->user_email} kon niet worden verstuurd. Controleer de mailinstellingen.");
@@ -133,8 +143,9 @@ class AdminController extends Controller
         if ($claims->isEmpty()) {
             return redirect()->route('admin.dashboard')->with('error', 'Bestelling niet gevonden.');
         }
-        if ($this->isReady($claims)) {
-            return redirect()->route('admin.dashboard')->with('error', 'Deze bestelling stond al klaar. Er is geen nieuwe e-mail verstuurd.');
+        $status = $this->mailStatus($request);
+        if ($this->allHaveStatus($claims, $status)) {
+            return $this->alreadyHasStatus($status);
         }
 
         // Variabelen alvast invullen, zodat je de tekst ziet zoals de klant die krijgt
@@ -143,14 +154,16 @@ class AdminController extends Controller
             'naam' => $first->user_name,
             'locatie' => config('admin.pickup_location'),
             'openingstijden' => config('admin.pickup_hours'),
-        ]), MailTemplate::texts('order-ready'));
+            'bestelling_id' => $first->orderId(),
+        ]), MailTemplate::texts(self::STATUS_MAILS[$status]));
 
         return view('admin.orders.mail', [
             'orderRef' => $orderRef,
             'first' => $first,
             'texts' => $texts,
             'note' => $request->query('note'),
-            'block' => MailTemplate::TEMPLATES['order-ready']['block'],
+            'status' => $status,
+            'block' => MailTemplate::TEMPLATES[self::STATUS_MAILS[$status]]['block'],
         ]);
     }
 
@@ -160,12 +173,13 @@ class AdminController extends Controller
         $claims = $this->orderClaims($orderRef);
         abort_if($claims->isEmpty(), 404);
 
-        $validator = MailTemplate::validator($request->all(), 'order-ready');
+        $status = $this->mailStatus($request);
+        $validator = MailTemplate::validator($request->all(), self::STATUS_MAILS[$status]);
         if ($validator->fails()) {
             return response('<p style="font-family: Arial; color: #991b1b;">' . implode('<br>', array_map('e', $validator->errors()->all())) . '</p>');
         }
 
-        return $this->readyMail($claims, $request->string('note')->limit(500, '')->toString(), $validator->validated());
+        return $this->statusMail($status, $claims, $request->string('note')->limit(500, '')->toString(), $validator->validated());
     }
 
     /** Alle producten van een bestelling; "C12" is een oude claim zonder bestelnummer. */
@@ -176,13 +190,31 @@ class AdminController extends Controller
             : Claim::where('order_ref', $orderRef)->get();
     }
 
-    private function isReady($claims): bool
+    private function allHaveStatus($claims, string $status): bool
     {
-        return $claims->every(fn ($c) => $c->status === 'ready_for_pickup');
+        return $claims->every(fn ($c) => $c->status === $status);
     }
 
-    private function readyMail($claims, ?string $note, ?array $texts = null): OrderReadyForPickup
+    private function alreadyHasStatus(string $status)
     {
+        return redirect()->route('admin.dashboard')->with('error', 'Deze bestelling stond al op "' . Claim::labelFor($status) . '". Er is geen nieuwe e-mail verstuurd.');
+    }
+
+    /** Status waarvoor de mail bewerkt wordt; standaard "Klaar om op te halen". */
+    private function mailStatus(Request $request): string
+    {
+        $status = $request->input('status', 'ready_for_pickup');
+        abort_unless(is_string($status) && isset(self::STATUS_MAILS[$status]), 404);
+
+        return $status;
+    }
+
+    private function statusMail(string $status, $claims, ?string $note, ?array $texts = null): OrderReadyForPickup|OrderPickedUp
+    {
+        if ($status === 'picked_up') {
+            return new OrderPickedUp($claims->first()->user_name, $claims, $texts);
+        }
+
         return new OrderReadyForPickup(
             $claims->first()->user_name,
             $claims,

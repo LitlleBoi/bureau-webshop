@@ -95,6 +95,7 @@
     <p style="font-size: 0.85rem; color: var(--color-muted); margin-bottom: 1rem;">
         Zet je een bestelling op <strong>"{{ \App\Models\Claim::STATUSES['ready_for_pickup'] }}"</strong>, dan krijgt de klant automatisch een e-mail met de ophaallocatie:
         <strong>{{ $pickupLocation }}</strong>.
+        Bij <strong>"{{ \App\Models\Claim::STATUSES['picked_up'] }}"</strong> krijgt de klant een bevestiging per e-mail.
         Wil je de mail eerst aanpassen? Klik dan eerst op "Mail eerst bewerken" (de knop wordt groen) en daarna op Opslaan.
     </p>
 
@@ -146,19 +147,17 @@
                             <td style="min-width: 220px;">
                                 <form action="{{ route('admin.orders.status', $ref) }}" method="POST" style="display: flex; flex-direction: column; gap: 0.5rem;">
                                     @csrf
-                                    <select name="status" class="form-control js-order-status" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                                    <select name="status" class="form-control js-order-status" data-current="{{ $status }}" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
                                         @foreach(\App\Models\Claim::STATUSES as $value => $label)
                                             <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
                                         @endforeach
                                     </select>
-                                    @if($status !== 'ready_for_pickup')
-                                        <div class="js-edit-mail" hidden>
-                                            <label class="toggle-btn">
-                                                <input type="checkbox" name="edit_mail" value="1" autocomplete="off">
-                                                <span>Mail eerst bewerken</span>
-                                            </label>
-                                        </div>
-                                    @endif
+                                    <div class="js-edit-mail" hidden>
+                                        <label class="toggle-btn">
+                                            <input type="checkbox" name="edit_mail" value="1" autocomplete="off">
+                                            <span>Mail eerst bewerken</span>
+                                        </label>
+                                    </div>
                                     <button type="submit" class="btn btn-brand btn-sm">Opslaan</button>
                                 </form>
                             </td>
@@ -216,12 +215,12 @@
 
 @section('scripts')
 <script>
-    // Knop "Mail eerst bewerken" alleen tonen bij "Klaar om op te halen"
+    // Knop "Mail eerst bewerken" alleen tonen als de nieuwe status een mail verstuurt
+    const mailStatuses = @json(array_keys(\App\Http\Controllers\AdminController::STATUS_MAILS));
     document.querySelectorAll('.js-order-status').forEach(select => {
         const option = select.form.querySelector('.js-edit-mail');
-        if (!option) return;
         const toggle = () => {
-            option.hidden = select.value !== 'ready_for_pickup';
+            option.hidden = select.value === select.dataset.current || !mailStatuses.includes(select.value);
             option.querySelector('input').checked = false; // altijd uit, tot je er zelf op klikt
         };
         select.addEventListener('change', toggle);

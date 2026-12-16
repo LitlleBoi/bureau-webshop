@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\CodeAssigned;
+use App\Mail\OrderPickedUp;
 use App\Mail\OrderPlaced;
 use App\Mail\OrderReadyForPickup;
 use App\Mail\PasswordReset;
@@ -62,6 +63,7 @@ class AdminMailController extends Controller
             'password-reset' => new PasswordReset('Jan de Vries', '#', $texts),
             'code-assigned' => new CodeAssigned('Jan de Vries', ['7K9X2M4B'], 2, $texts),
             'order-placed' => new OrderPlaced('Jan de Vries', $claims, $texts),
+            'order-picked-up' => new OrderPickedUp('Jan de Vries', $claims, $texts),
             'order-ready' => new OrderReadyForPickup(
                 'Jan de Vries',
                 $claims,

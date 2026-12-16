@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OrderPickedUp;
 use App\Mail\OrderReadyForPickup;
 use App\Models\Claim;
 use App\Models\Code;
@@ -57,7 +58,7 @@ class OrderMailTest extends TestCase
     public function test_met_vinkje_eerst_bekijken_en_dan_versturen(): void
     {
         $this->post('/admin/bestelling-status/TEST01', ['status' => 'ready_for_pickup', 'edit_mail' => '1', 'note' => 'Vraag naar Lisa'])
-            ->assertRedirect(route('admin.orders.mail', ['orderRef' => 'TEST01', 'note' => 'Vraag naar Lisa']));
+            ->assertRedirect(route('admin.orders.mail', ['orderRef' => 'TEST01', 'status' => 'ready_for_pickup', 'note' => 'Vraag naar Lisa']));
         $this->get('/admin/bestelling-mail/TEST01?note=Vraag+naar+Lisa')->assertOk()->assertSee('Beste Jan')->assertSee('Vraag naar Lisa');
         $this->post('/admin/bestelling-mail/TEST01/voorbeeld', $this->texts)->assertOk()->assertSee('aangepast')->assertSee('Mok');
         $this->assertSame('claimed', $this->orderStatus());
@@ -97,10 +98,47 @@ class OrderMailTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_vinkje_doet_niets_bij_andere_status(): void
+    public function test_opgehaald_stuurt_een_keer_een_bevestiging(): void
     {
-        $this->post('/admin/bestelling-status/TEST01', ['status' => 'picked_up', 'edit_mail' => '1']);
+        $this->post('/admin/bestelling-status/TEST01', ['status' => 'picked_up'])->assertSessionHas('success');
         $this->assertSame('picked_up', $this->orderStatus());
+        $this->post('/admin/bestelling-status/TEST01', ['status' => 'picked_up']);
+
+        Mail::assertSentCount(1);
+        Mail::assertSent(OrderPickedUp::class, function (OrderPickedUp $mail) {
+            $mail->assertHasSubject('Je bestelling is opgehaald — Het BUREAU');
+            foreach (['Beste Jan', 'TEST01', 'Mok'] as $text) {
+                $mail->assertSeeInHtml($text);
+                $mail->assertSeeInText($text);
+            }
+
+            return $mail->hasTo('jan@example.com');
+        });
+    }
+
+    public function test_opgehaald_met_vinkje_eerst_bekijken_en_dan_versturen(): void
+    {
+        $url = route('admin.orders.mail', ['orderRef' => 'TEST01', 'status' => 'picked_up']);
+        $this->post('/admin/bestelling-status/TEST01', ['status' => 'picked_up', 'edit_mail' => '1'])->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSee('Je bestelling is opgehaald')->assertSee('value="picked_up"', false)->assertDontSee('Opmerking (optioneel)');
+        $send = ['status' => 'picked_up'] + $this->texts;
+        $this->post('/admin/bestelling-mail/TEST01/voorbeeld', $send)->assertOk()->assertSee('aangepast')->assertDontSee('Ophaallocatie');
+        $this->assertSame('claimed', $this->orderStatus());
+        Mail::assertNothingSent();
+
+        $this->post('/admin/bestelling-status/TEST01', $send)->assertRedirect('/admin')->assertSessionHas('success');
+        $this->assertSame('picked_up', $this->orderStatus());
+        $this->post('/admin/bestelling-status/TEST01', $send)->assertSessionHas('error');
+        Mail::assertSentCount(1);
+        Mail::assertSent(OrderPickedUp::class, fn ($mail) => $mail->hasSubject('Speciaal') && $mail->hasTo('jan@example.com'));
+        $this->get('/admin/bestelling-mail/TEST01?status=claimed')->assertNotFound();
+    }
+
+    public function test_terug_naar_nieuw_stuurt_geen_mail(): void
+    {
+        Claim::query()->update(['status' => 'picked_up']);
+        $this->post('/admin/bestelling-status/TEST01', ['status' => 'claimed']);
+        $this->assertSame('claimed', $this->orderStatus());
         Mail::assertNothingSent();
     }
 }
