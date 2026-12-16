@@ -107,7 +107,7 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Bestelling</th>
+                        <th>Bestelling-ID</th>
                         <th>Klant</th>
                         <th>Producten</th>
                         <th>Status</th>

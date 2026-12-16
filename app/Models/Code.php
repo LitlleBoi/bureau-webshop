@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -47,6 +48,13 @@ class Code extends Model
     public function claims(): HasMany
     {
         return $this->hasMany(Claim::class);
+    }
+
+    /** Beschikbare codes bovenaan, daarbinnen de laatst gemaakte eerst. */
+    public function scopeAvailableFirst(Builder $query): void
+    {
+        // id erbij: codes die in één keer gemaakt zijn hebben dezelfde tijd
+        $query->orderBy('used')->latest()->orderByDesc('id');
     }
 
     /** Aantal producten dat nog met deze code geclaimd kan worden. */

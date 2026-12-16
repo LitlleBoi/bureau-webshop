@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\OrderPlaced;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Code;
@@ -9,6 +10,7 @@ use App\Models\Claim;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class CartController extends Controller
@@ -252,6 +254,14 @@ class CartController extends Controller
 
         session()->forget('cart_items');
         session()->put('last_claim_ids', $result);
+
+        // Lukt de mail niet, dan is de bestelling wel gewoon geplaatst
+        try {
+            $claims = Claim::whereIn('id', $result)->orderBy('id')->get();
+            Mail::to($user->email)->send(new OrderPlaced($user->name, $claims));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return redirect()->route('cart.success', $result[0]);
     }

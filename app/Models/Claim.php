@@ -27,6 +27,12 @@ class Claim extends Model
         return self::labelFor($this->status);
     }
 
+    /** Bestelling-ID; producten die samen besteld zijn delen hetzelfde ID ("C12" = oude claim zonder nummer). */
+    public function orderId(): string
+    {
+        return $this->order_ref ?? 'C' . $this->id;
+    }
+
     protected $fillable = [
         'order_ref',
         'user_id',

@@ -79,6 +79,9 @@
                                     <p style="font-family: var(--font-body); font-weight: 700; font-size: 0.9rem; color: #555; text-transform: uppercase;">
                                         Kleur: {{ $c->color }} @if($c->size) · Maat: {{ $c->size }} @endif
                                     </p>
+                                    <p style="font-size: 0.95rem; margin-top: 0.35rem;">
+                                        Bestelling-ID: <strong style="letter-spacing: 0.05em;">{{ $c->orderId() }}</strong>
+                                    </p>
                                     <p style="font-size: 0.85rem; color: var(--color-muted); margin-top: 0.25rem;">
                                         Code: <strong>{{ $c->code_value }}</strong> · Geclaimd op: {{ $c->created_at->format('d-m-Y H:i') }}
                                     </p>

@@ -27,7 +27,7 @@ class AdminController extends Controller
             $statusFilter = 'all';
         }
         $orders = $ordersQuery->take(500)->get()
-            ->groupBy(fn ($c) => $c->order_ref ?? ('C' . $c->id))
+            ->groupBy(fn ($c) => $c->orderId())
             ->take(100);
 
         $statusCounts = Claim::selectRaw('status, count(distinct coalesce(order_ref, cast(id as varchar(20)))) as total')
@@ -48,7 +48,7 @@ class AdminController extends Controller
         $claimsCount = Claim::count();
 
         $recentClaims = Claim::with(['user', 'product', 'code'])->latest()->take(10)->get();
-        $recentCodes = Code::with(['assignedUser', 'usedByUser', 'claim'])->latest()->take(6)->get();
+        $recentCodes = Code::with(['assignedUser', 'usedByUser', 'claim'])->availableFirst()->take(6)->get();
         $recentProducts = Product::latest()->take(6)->get();
 
         return view('admin.dashboard', compact(
@@ -405,8 +405,8 @@ class AdminController extends Controller
 
     public function codes(Request $request)
     {
-        $filter = $request->get('filter', 'all');
-        $query = Code::with(['assignedUser', 'usedByUser', 'claims'])->latest();
+        $filter = $request->get('filter', 'available');
+        $query = Code::with(['assignedUser', 'usedByUser', 'claims'])->availableFirst();
 
         if ($filter === 'used') {
             $query->where('used', true);

@@ -80,6 +80,16 @@ class OrderMailTest extends TestCase
         Mail::assertSent(OrderReadyForPickup::class, 1);
     }
 
+    public function test_klant_ziet_bestelling_id_in_mail_en_op_de_site(): void
+    {
+        $claim = Claim::first();
+        $mail = new OrderReadyForPickup('Jan', collect([$claim]), 'Utrecht');
+        $mail->assertSeeInHtml('TEST01');
+        $mail->assertSeeInText('Bestelling-ID: TEST01');
+        $this->get('/account')->assertOk()->assertSee('Bestelling-ID')->assertSee('TEST01');
+        $this->get(route('cart.success', $claim->id))->assertOk()->assertSee('Bestelling-ID')->assertSee('TEST01');
+    }
+
     public function test_lege_tekst_verandert_niets(): void
     {
         $this->post('/admin/bestelling-status/TEST01', ['status' => 'ready_for_pickup', 'body_top' => ''] + $this->texts)->assertSessionHasErrors('body_top');

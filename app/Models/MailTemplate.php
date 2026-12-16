@@ -52,10 +52,22 @@ class MailTemplate extends Model
             'body_top' => "Beste {naam},\n\nWe hebben {aantal_codes} voor je klaargezet. Elke code is geldig voor **{producten}** in onze webshop.",
             'body_bottom' => "Log in, leg je producten in de winkelwagen en vul daar je code in. De code werkt alleen met jouw account.\n\nMet vriendelijke groet,\n**Het BUREAU**",
         ],
+        'order-placed' => [
+            'label' => 'Bestelling geplaatst',
+            'when' => 'De klant krijgt deze mail direct na het plaatsen van een bestelling.',
+            'block' => 'het bestelling-ID en de producten',
+            'variables' => [
+                'naam' => 'Naam van de klant',
+                'bestelling_id' => 'Bestelling-ID, bijv. "B7K3QX9A2"',
+            ],
+            'subject' => 'We hebben je bestelling ontvangen — Het BUREAU',
+            'body_top' => "Beste {naam},\n\nBedankt voor je bestelling! We hebben deze goed ontvangen en gaan ermee aan de slag.",
+            'body_bottom' => "Je kunt je bestelling **nog niet ophalen**. Je krijgt een nieuwe e-mail zodra deze klaarligt.\n\nMet vriendelijke groet,\n**Het BUREAU**",
+        ],
         'order-ready' => [
             'label' => 'Bestelling klaar om op te halen',
             'when' => 'De klant krijgt deze mail als je een bestelling op "Klaar om op te halen" zet.',
-            'block' => 'de producten, de ophaallocatie, de openingstijden en je opmerking',
+            'block' => 'het bestelling-ID, de producten, de ophaallocatie, de openingstijden en je opmerking',
             'variables' => [
                 'naam' => 'Naam van de klant',
                 'locatie' => 'Ophaallocatie',

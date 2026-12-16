@@ -38,6 +38,10 @@
 
         <!-- Claim Summary Box -->
         <div style="background-color: var(--color-card); border: 1px solid var(--color-border); padding: 2rem; text-align: left; box-shadow: var(--shadow-card); margin-bottom: 2.5rem;">
+            <div style="padding-bottom: 1rem; border-bottom: 1px solid var(--color-border-light);">
+                <span style="font-family: var(--font-body); font-weight: 700; color: var(--color-muted); text-transform: uppercase; font-size: 0.8rem; display: block; margin-bottom: 0.2rem;">Bestelling-ID</span>
+                <strong style="font-size: 1.35rem; letter-spacing: 0.05em;">{{ $claim->orderId() }}</strong>
+            </div>
             @foreach($claims as $cl)
             <div style="display: flex; gap: 1.5rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--color-border-light);">
                 @if($cl->product)

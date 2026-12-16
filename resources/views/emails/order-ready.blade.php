@@ -9,6 +9,9 @@
                 <tr><td style="padding:28px;">
                     {{ $top }}
 
+                    <p style="font-size:13px; font-weight:bold; text-transform:uppercase; color:#666; margin:0 0 4px;">Bestelling-ID</p>
+                    <p style="font-size:20px; font-weight:bold; letter-spacing:1px; margin:0 0 20px;">{{ $claims->first()->orderId() }}</p>
+
                     <p style="font-size:13px; font-weight:bold; text-transform:uppercase; color:#666; margin:0 0 8px;">Je bestelling</p>
                     <table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eee; margin-bottom:24px;">
                         @foreach($claims as $c)

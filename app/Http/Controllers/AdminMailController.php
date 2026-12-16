@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\CodeAssigned;
+use App\Mail\OrderPlaced;
 use App\Mail\OrderReadyForPickup;
 use App\Mail\PasswordReset;
 use App\Mail\Welcome;
@@ -54,14 +55,16 @@ class AdminMailController extends Controller
         }
 
         $texts = $validator->validated();
+        $claims = collect([new Claim(['order_ref' => 'B7K3QX9A2', 'product_name' => 'T-shirt', 'color' => 'Zwart', 'size' => 'M'])]);
 
         return match ($key) {
             'welcome' => new Welcome('Jan de Vries', 'jan@voorbeeld.nl', $texts),
             'password-reset' => new PasswordReset('Jan de Vries', '#', $texts),
             'code-assigned' => new CodeAssigned('Jan de Vries', ['7K9X2M4B'], 2, $texts),
+            'order-placed' => new OrderPlaced('Jan de Vries', $claims, $texts),
             'order-ready' => new OrderReadyForPickup(
                 'Jan de Vries',
-                collect([new Claim(['product_name' => 'T-shirt', 'color' => 'Zwart', 'size' => 'M'])]),
+                $claims,
                 config('admin.pickup_location'),
                 config('admin.pickup_hours'),
                 null,
