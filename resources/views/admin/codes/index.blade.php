@@ -95,17 +95,17 @@
                     </div>
 
                     <div class="form-group" style="margin-bottom: 1.5rem;">
-                        <label for="bulk_assigned_to" class="form-label" style="display: block; font-weight: 600; margin-bottom: 0.35rem;">Toewijzen aan Medewerker (Optioneel)</label>
-                        <select id="bulk_assigned_to" name="assigned_to" class="form-control">
+                        <label for="bulk_assigned_to" class="form-label" style="display: block; font-weight: 600; margin-bottom: 0.35rem;">Klant zoeken op e-mail of naam (Optioneel)</label>
+                        <select id="bulk_assigned_to" name="assigned_to" class="form-control js-customer-select">
                             <option value="">— Vrij beschikbaar (geen specifieke toewijzing) —</option>
                             @foreach($employees as $emp)
-                                <option value="{{ $emp->id }}" {{ old('assigned_to') == $emp->id ? 'selected' : '' }}>
+                                <option value="{{ $emp->id }}" data-name="{{ $emp->name }}" data-email="{{ $emp->email }}" {{ old('assigned_to') == $emp->id ? 'selected' : '' }}>
                                     {{ $emp->name }} ({{ $emp->email }})
                                 </option>
                             @endforeach
                         </select>
                         <span style="font-size: 0.8rem; color: var(--color-muted); display: block; margin-top: 0.35rem;">
-                            Als je een medewerker kiest, worden alle gegenereerde codes direct aan diegene gekoppeld.
+                            Laat leeg voor vrij beschikbare codes. Als je een klant kiest, worden alle gegenereerde codes direct aan diegene gekoppeld.
                         </span>
                     </div>
 
@@ -147,11 +147,11 @@
                     </div>
 
                     <div class="form-group" style="margin-bottom: 1.5rem;">
-                        <label for="assigned_to" class="form-label" style="display: block; font-weight: 600; margin-bottom: 0.35rem;">Toewijzen aan Medewerker (Optioneel)</label>
-                        <select id="assigned_to" name="assigned_to" class="form-control">
+                        <label for="assigned_to" class="form-label" style="display: block; font-weight: 600; margin-bottom: 0.35rem;">Klant zoeken op e-mail of naam (Optioneel)</label>
+                        <select id="assigned_to" name="assigned_to" class="form-control js-customer-select">
                             <option value="">— Vrij beschikbaar (geen specifieke toewijzing) —</option>
                             @foreach($employees as $emp)
-                                <option value="{{ $emp->id }}" {{ old('assigned_to') == $emp->id ? 'selected' : '' }}>
+                                <option value="{{ $emp->id }}" data-name="{{ $emp->name }}" data-email="{{ $emp->email }}" {{ old('assigned_to') == $emp->id ? 'selected' : '' }}>
                                     {{ $emp->name }} ({{ $emp->email }})
                                 </option>
                             @endforeach
@@ -370,6 +370,151 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // 5. Klant zoeken op e-mail of naam (vervangt de keuzelijst; zonder JavaScript blijft die gewoon werken)
+    document.querySelectorAll('.js-customer-select').forEach(select => {
+        const customers = Array.from(select.options).filter(o => o.value).map(o => ({
+            id: o.value, name: o.dataset.name, email: o.dataset.email,
+        })).sort((a, b) => a.name.localeCompare(b.name, 'nl', { sensitivity: 'base', numeric: true }));
+        let matches = [];
+        let active = -1;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'customer-search';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = select.id + '_search';
+        input.className = 'form-control';
+        input.placeholder = 'Typ een e-mailadres of naam…';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-expanded', 'false');
+        input.setAttribute('aria-controls', select.id + '_list');
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'customer-search-clear';
+        clear.textContent = '✕';
+        clear.setAttribute('aria-label', 'Klant wissen');
+        const arrow = document.createElement('button');
+        arrow.type = 'button';
+        arrow.className = 'customer-search-arrow';
+        arrow.setAttribute('aria-label', 'Alle klanten tonen');
+        const list = document.createElement('ul');
+        list.id = select.id + '_list';
+        list.className = 'customer-search-list';
+        list.setAttribute('role', 'listbox');
+        list.hidden = true;
+        wrap.append(input, clear, arrow, list);
+        select.after(wrap);
+        select.hidden = true;
+        document.querySelector(`label[for="${select.id}"]`)?.setAttribute('for', input.id);
+
+        const close = () => {
+            list.hidden = true;
+            active = -1;
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+        };
+
+        // Wel tekst maar geen klant gekozen: tegenhouden, anders wordt de code voor iedereen geldig
+        const update = () => {
+            const missing = input.value.trim() !== '' && !select.value;
+            input.setCustomValidity(missing ? 'Kies een klant uit de lijst, of maak dit veld leeg.' : '');
+            input.classList.toggle('is-chosen', !!select.value);
+            clear.hidden = input.value === '';
+        };
+
+        const choose = customer => {
+            select.value = customer ? customer.id : '';
+            input.value = customer ? `${customer.name} (${customer.email})` : '';
+            update();
+            close();
+        };
+
+        const highlight = index => {
+            active = index;
+            list.querySelectorAll('[role="option"]').forEach((li, i) => {
+                li.setAttribute('aria-selected', i === index ? 'true' : 'false');
+                if (i === index) {
+                    li.scrollIntoView({ block: 'nearest' });
+                    input.setAttribute('aria-activedescendant', li.id);
+                }
+            });
+        };
+
+        const open = found => {
+            matches = found;
+            list.replaceChildren();
+            matches.forEach((customer, i) => {
+                const li = document.createElement('li');
+                li.id = `${list.id}_${i}`;
+                li.setAttribute('role', 'option');
+                const name = document.createElement('strong');
+                name.textContent = customer.name;
+                const email = document.createElement('span');
+                email.textContent = customer.email;
+                li.append(name, email);
+                // mousedown i.p.v. click: anders sluit de lijst al door het verlaten van het veld
+                li.addEventListener('mousedown', e => { e.preventDefault(); choose(customer); });
+                list.append(li);
+            });
+            if (!matches.length) {
+                const li = document.createElement('li');
+                li.className = 'customer-search-note';
+                li.textContent = 'Geen klant gevonden.';
+                list.append(li);
+            }
+
+            list.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+            // De gekozen klant markeren, anders de bovenste
+            if (matches.length) highlight(Math.max(0, matches.findIndex(c => c.id === select.value)));
+        };
+
+        const search = () => {
+            const term = input.value.trim().toLowerCase();
+            if (!term || select.value) return close();
+            open(customers.filter(c => c.email.toLowerCase().includes(term) || c.name.toLowerCase().includes(term)));
+        };
+
+        input.addEventListener('input', () => { select.value = ''; update(); search(); });
+        input.addEventListener('focus', search);
+        input.addEventListener('blur', () => {
+            // Volledig e-mailadres getypt of geplakt: die klant meteen kiezen
+            const exact = customers.find(c => c.email.toLowerCase() === input.value.trim().toLowerCase());
+            if (exact) choose(exact);
+            close();
+        });
+        input.addEventListener('keydown', e => {
+            if (list.hidden) {
+                if (e.key === 'ArrowDown') { e.preventDefault(); open(customers); }
+                return;
+            }
+            if (e.key === 'Escape') close();
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (matches[active]) choose(matches[active]);
+            }
+            if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && matches.length) {
+                e.preventDefault();
+                highlight((active + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
+            }
+        });
+        // Pijltje: de hele lijst openen of sluiten (mousedown tegenhouden zodat het veld actief blijft)
+        arrow.addEventListener('mousedown', e => e.preventDefault());
+        arrow.addEventListener('click', () => {
+            const wasOpen = !list.hidden;
+            input.focus();
+            wasOpen ? close() : open(customers);
+        });
+        clear.addEventListener('click', () => { choose(null); input.focus(); });
+
+        // Eerder gekozen klant weer tonen (bijv. na een foutmelding)
+        const restore = () => choose(customers.find(c => c.id === select.value));
+        restore();
+        window.addEventListener('pageshow', restore);
+    });
 });
 </script>
 @endsection
