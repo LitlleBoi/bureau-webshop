@@ -92,7 +92,7 @@
 @endsection
 
 @section('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 document.addEventListener('DOMContentLoaded', function () {
     const subjectInput = document.getElementById('subject');
     const messageInput = document.getElementById('message');

@@ -74,7 +74,7 @@
                                 Bewerken
                             </a>
 
-                            <form action="{{ route('admin.products.delete', $p->id) }}" method="POST" onsubmit="return confirm('Weet je zeker dat je {{ $p->name_nl }} wilt verwijderen?');">
+                            <form action="{{ route('admin.products.delete', $p->id) }}" method="POST" data-confirm="Weet je zeker dat je {{ $p->name_nl }} wilt verwijderen?">
                                 @csrf
                                 <button type="submit" class="btn btn-danger btn-sm">
                                     Verwijderen

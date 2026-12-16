@@ -31,4 +31,7 @@
 # Niet vindbaar in Google en andere zoekmachines (ook afbeeldingen en bestanden)
 <IfModule mod_headers.c>
     Header always set X-Robots-Tag "noindex, nofollow"
+
+    # Ook voor afbeeldingen, css en js; de andere beveiligingsheaders zet SecurityHeaders.php
+    Header set X-Content-Type-Options "nosniff"
 </IfModule>

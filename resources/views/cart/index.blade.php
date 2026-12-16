@@ -27,7 +27,7 @@
                     <h2 style="font-size: 1.5rem; color: var(--color-ink);">
                         Geselecteerde Items ({{ count($cartItems) }})
                     </h2>
-                    <form action="{{ route('cart.remove') }}" method="POST" onsubmit="return confirm('Weet je zeker dat je de hele winkelwagen wilt leegmaken?');">
+                    <form action="{{ route('cart.remove') }}" method="POST" data-confirm="Weet je zeker dat je de hele winkelwagen wilt leegmaken?">
                         @csrf
                         <button type="submit" class="btn btn-outline btn-sm" style="font-size: 0.8rem; padding: 0.35rem 0.75rem;">Alles leegmaken</button>
                     </form>

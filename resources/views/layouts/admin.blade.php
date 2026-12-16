@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     @if(auth()->user()?->isAdmin() && request()->routeIs('admin.dashboard'))
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             // Op een telefoon kan de admin alleen codes aanmaken (zelfde grens als .admin-limited in style.css)
             if (matchMedia('(max-width: 768px), (max-height: 500px) and (pointer: coarse)').matches) {
                 location.replace(@json(route('admin.codes.index')));

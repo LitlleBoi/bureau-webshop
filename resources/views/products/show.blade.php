@@ -135,7 +135,7 @@
                     </div>
                 </div>
 
-                <script>
+                <script nonce="{{ Vite::cspNonce() }}">
                 // Toevoegen via fetch en daarna de pop-up tonen (zonder JS werkt het formulier gewoon zoals voorheen)
                 document.addEventListener('DOMContentLoaded', () => {
                     const form = document.getElementById('addToCartForm');
@@ -213,7 +213,7 @@
                 });
                 </script>
 
-                <script>
+                <script nonce="{{ Vite::cspNonce() }}">
                 // Voorraad per kleur/maat: toon hoeveel er zijn en blokkeer uitverkochte combinaties
                 document.addEventListener('DOMContentLoaded', () => {
                     const form = document.getElementById('addToCartForm');

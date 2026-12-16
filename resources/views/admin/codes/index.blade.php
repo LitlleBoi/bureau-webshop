@@ -237,7 +237,7 @@
                             </td>
                             <td data-label="Actie" style="text-align: right;">
                                 @if(!$c->used && $c->uses_count == 0)
-                                    <form action="{{ route('admin.codes.delete', $c->id) }}" method="POST" onsubmit="return confirm('Weet je zeker dat je code {{ $c->code }} wilt verwijderen?');">
+                                    <form action="{{ route('admin.codes.delete', $c->id) }}" method="POST" data-confirm="Weet je zeker dat je code {{ $c->code }} wilt verwijderen?">
                                         @csrf
                                         <button type="submit" class="btn btn-danger btn-sm" style="font-size: 0.8rem; padding: 0.35rem 0.65rem;">
                                             ✕ Verwijder
@@ -263,7 +263,7 @@
 @endsection
 
 @section('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 document.addEventListener('DOMContentLoaded', function () {
     // 1. Single code generator
     const btnGenCode = document.getElementById('btnGenCode');

@@ -16,7 +16,7 @@
     @error('color_image_files.*') <span style="display: block; margin-top: 0.5rem; color: #c2361c; font-size: 0.85rem;">{{ $message }}</span> @enderror
 </div>
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 document.addEventListener('DOMContentLoaded', () => {
     const colorsInput = document.getElementById('colors');
     const wrap = document.getElementById('colorImageRows');

@@ -214,7 +214,7 @@
 @endsection
 
 @section('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     // Knop "Mail eerst bewerken" alleen tonen als de nieuwe status een mail verstuurt
     const mailStatuses = @json(array_keys(\App\Http\Controllers\AdminController::STATUS_MAILS));
     document.querySelectorAll('.js-order-status').forEach(select => {

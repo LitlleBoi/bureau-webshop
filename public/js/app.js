@@ -78,3 +78,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
+
+// Formulier met data-confirm="vraag": eerst bevestigen. Knop met data-show="id": dat blok tonen.
+// (onsubmit/onclick in de HTML wordt geblokkeerd door de Content-Security-Policy)
+document.addEventListener('submit', (e) => {
+  const question = e.target.dataset.confirm;
+  if (question && !window.confirm(question)) {
+    e.preventDefault();
+  }
+});
+document.addEventListener('click', (e) => {
+  const button = e.target.closest('[data-show]');
+  if (button) {
+    document.getElementById(button.dataset.show).style.display = 'block';
+  }
+});

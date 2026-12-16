@@ -46,12 +46,12 @@
             <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
                 <button type="submit" class="btn btn-brand" style="flex: 1;">Opslaan →</button>
                 <button type="submit" class="btn btn-outline" formaction="{{ route('admin.mails.preview', $key) }}" formtarget="mailPreview"
-                        onclick="document.getElementById('previewBox').style.display = 'block';">Voorbeeld bekijken</button>
+                        data-show="previewBox">Voorbeeld bekijken</button>
             </div>
         </form>
 
         @if($isChanged)
-            <form action="{{ route('admin.mails.reset', $key) }}" method="POST" style="margin-top: 1rem;" onsubmit="return confirm('Je aangepaste tekst gaat verloren. Standaardtekst herstellen?');">
+            <form action="{{ route('admin.mails.reset', $key) }}" method="POST" style="margin-top: 1rem;" data-confirm="Je aangepaste tekst gaat verloren. Standaardtekst herstellen?">
                 @csrf
                 <button type="submit" class="btn btn-outline btn-sm">Standaardtekst herstellen</button>
             </form>

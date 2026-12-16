@@ -64,7 +64,7 @@
 @endsection
 
 @section('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     // Het voorbeeld meteen tonen
     document.getElementById('orderMailForm').requestSubmit(document.getElementById('previewButton'));
 </script>

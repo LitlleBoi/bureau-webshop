@@ -18,7 +18,7 @@
     @error('image_file') <span style="display: block; margin-top: 0.5rem; color: #c2361c; font-size: 0.85rem;">{{ $message }}</span> @enderror
 </div>
 
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 document.addEventListener('DOMContentLoaded', () => {
     const file = document.getElementById('image_file');
     const url = document.getElementById('image');
